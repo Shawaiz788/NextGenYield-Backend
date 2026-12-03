@@ -84,8 +84,30 @@ def _estimate_cumulative_gdd(
     return round(total_gdd, 1), used_climatology
 
 
-def _stage_from_gdd(gdd: float, variety_profile: Dict[str, Any], stage_profiles: List[Dict[str, Any]]) -> int:
-    """Map cumulative GDD (base 0°C) scaled by cultivar thermal maturity to stage index 0..5."""
+def _stage_from_das(das: int, stage_profiles: List[Dict[str, Any]]) -> int:
+    """Map Days After Sowing (DAS) directly to stage index 0..5 using ruleset das_min/das_max."""
+    for sp in stage_profiles:
+        if das <= int(sp["das_max"]):
+            return int(sp["stage_index"])
+    return 5
+
+
+def _stage_from_gdd(
+    gdd: float,
+    variety_profile: Dict[str, Any],
+    stage_profiles: List[Dict[str, Any]],
+    *,
+    das: Optional[int] = None,
+    used_climatology: bool = False,
+) -> int:
+    """
+    Map cumulative GDD (base 0°C) scaled by cultivar thermal maturity to stage index 0..5.
+    When full-season observed weather is unavailable (used_climatology=True), anchor to the
+    biological DAS stage table so early-November warm climatology never jumps a Day-26 crop
+    ahead into Jointing.
+    """
+    if used_climatology and das is not None:
+        return _stage_from_das(das, stage_profiles)
     scale = float(variety_profile.get("gdd_maturity", 1600)) / 1600.0
     scaled_gdd = gdd / max(0.75, scale)
     for sp in stage_profiles:
@@ -277,7 +299,13 @@ def evaluate_agronomic_decision(
 
     # 1. GDD + Monotonic Stage Fusion
     gdd_base0, gdd_estimated = _estimate_cumulative_gdd(sowing_date, as_of_date, weather)
-    gdd_stage = _stage_from_gdd(gdd_base0, variety_profile, stage_profiles)
+    gdd_stage = _stage_from_gdd(
+        gdd_base0,
+        variety_profile,
+        stage_profiles,
+        das=das,
+        used_climatology=gdd_estimated,
+    )
     fusion = _fuse_growth_stage(
         gdd_stage=gdd_stage,
         explicit_stage_override=explicit_stage_override,
