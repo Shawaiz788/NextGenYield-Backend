@@ -47,6 +47,7 @@ def enrich_field_with_cycle(f: Field, db: Session) -> Field:
     f.wheat_variety = None
     f.seed_company = None
     f.fertilizer_company = None
+    f.fertilizer_type = None
     f.sowing_date = None
     f.target_harvest_date = None
 
@@ -66,6 +67,7 @@ def enrich_field_with_cycle(f: Field, db: Session) -> Field:
         f.wheat_variety = cycle.wheat_variety
         f.seed_company = cycle.seed_company
         f.fertilizer_company = cycle.fertilizer_company
+        f.fertilizer_type = cycle.fertilizer_type
         f.sowing_date = cycle.sowing_date
         f.target_harvest_date = cycle.target_harvest_date
         f.cycle_status = "active"
@@ -227,6 +229,11 @@ def create_field(
         center_latitude=center_lat,
         center_longitude=center_lng,
         current_cycle_id=None,  # Initially unstarted / fallow per SRS
+        soil_texture=req.soil_texture or "Clay Loam",
+        soil_fertility=req.soil_fertility or "medium",
+        is_saline=bool(req.is_saline),
+        water_source=req.water_source or "canal",
+        warabandi_weekday=req.warabandi_weekday,
     )
     db.add(new_field)
     db.commit()
@@ -310,12 +317,17 @@ def update_field(
         bg["coordinates"] = coords
         boundary_changed = True
 
-    # Handle soil texture in GeoJSON properties
+    # Handle proper agronomic soil & water columns (Table 4.11)
     if req.soil_texture is not None:
-        props = dict(bg.get("properties") or {})
-        props["soil_texture"] = req.soil_texture
-        bg["properties"] = props
-        boundary_changed = True
+        field.soil_texture = req.soil_texture
+    if req.soil_fertility is not None:
+        field.soil_fertility = req.soil_fertility
+    if req.is_saline is not None:
+        field.is_saline = bool(req.is_saline)
+    if req.water_source is not None:
+        field.water_source = req.water_source
+    if req.warabandi_weekday is not None:
+        field.warabandi_weekday = req.warabandi_weekday
 
     if boundary_changed:
         field.boundary_geojson = bg

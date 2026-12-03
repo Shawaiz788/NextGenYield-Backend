@@ -1,0 +1,1024 @@
+{
+  "ruleset_version": "wheat_punjab_v1.0.0",
+  "prices_as_of": "2026-12-01",
+  "region": "Punjab, Pakistan (Irrigated Indus Basin)",
+  "crop": "Spring-habit Wheat (Triticum aestivum L.)",
+  "precedence_tiers": {
+    "1": "HARD_SAFETY_HOLD",
+    "2": "CRITICAL_STAGE_OR_HAZARD",
+    "3": "MISSED_OR_CATCHUP",
+    "4": "ROUTINE_OR_OPTIMIZATION"
+  },
+  "stage_fusion_policy": {
+    "min_confidence": 0.70,
+    "max_age_days": 14,
+    "max_stage_delta_from_gdd": 1,
+    "monotonic_no_regression": true,
+    "confidence": "heuristic",
+    "citation": "NextGenYield Report §6.2.3 (66.74% real-world smartphone accuracy; errors restricted to adjacent stages)"
+  },
+  "stage_profiles": [
+    {
+      "stage_index": 0,
+      "key": "tillering",
+      "name_en": "Tillering",
+      "name_ur": "شاخیں نکلنے کا مرحلہ",
+      "zadoks": "Z20-Z29",
+      "gdd_min": 0,
+      "gdd_max": 400,
+      "das_min": 0,
+      "das_max": 35,
+      "kc_start": 0.30,
+      "kc_end": 0.65,
+      "root_depth_m": 0.35,
+      "depletion_p_base": 0.55,
+      "confidence": "sourced",
+      "citation": "FAO-56 Table 12 (Spring Wheat Kc_ini=0.30) & Table 22 (p=0.55); Zadoks Z20-Z29"
+    },
+    {
+      "stage_index": 1,
+      "key": "jointing",
+      "name_en": "Jointing",
+      "name_ur": "گولی بننے کا مرحلہ",
+      "zadoks": "Z30-Z39",
+      "gdd_min": 400,
+      "gdd_max": 750,
+      "das_min": 36,
+      "das_max": 65,
+      "kc_start": 0.65,
+      "kc_end": 1.15,
+      "root_depth_m": 0.70,
+      "depletion_p_base": 0.55,
+      "confidence": "sourced",
+      "citation": "FAO-56 linear crop-development interpolation (Kc_ini→Kc_mid); Zadoks Z30-Z39"
+    },
+    {
+      "stage_index": 2,
+      "key": "booting",
+      "name_en": "Booting",
+      "name_ur": "گوبھ کا مرحلہ",
+      "zadoks": "Z41-Z49",
+      "gdd_min": 750,
+      "gdd_max": 950,
+      "das_min": 66,
+      "das_max": 85,
+      "kc_start": 1.15,
+      "kc_end": 1.15,
+      "root_depth_m": 1.00,
+      "depletion_p_base": 0.55,
+      "confidence": "sourced",
+      "citation": "FAO-56 Table 12 (Kc_mid=1.15) & Table 22 (Zr=1.0-1.5m); Zadoks Z41-Z49"
+    },
+    {
+      "stage_index": 3,
+      "key": "anthesis",
+      "name_en": "Flowering / Anthesis",
+      "name_ur": "پھول یا بور کا مرحلہ",
+      "zadoks": "Z60-Z69",
+      "gdd_min": 950,
+      "gdd_max": 1150,
+      "das_min": 86,
+      "das_max": 105,
+      "kc_start": 1.15,
+      "kc_end": 1.15,
+      "root_depth_m": 1.10,
+      "depletion_p_base": 0.55,
+      "confidence": "sourced",
+      "citation": "FAO-56 Table 12 (Kc_mid=1.15) & Table 22; Zadoks Z60-Z69"
+    },
+    {
+      "stage_index": 4,
+      "key": "grain_filling",
+      "name_en": "Grain Filling",
+      "name_ur": "دانہ بھرنے کا مرحلہ",
+      "zadoks": "Z70-Z89",
+      "gdd_min": 1150,
+      "gdd_max": 1550,
+      "das_min": 106,
+      "das_max": 128,
+      "kc_start": 1.15,
+      "kc_end": 0.55,
+      "root_depth_m": 1.10,
+      "depletion_p_base": 0.55,
+      "confidence": "sourced",
+      "citation": "FAO-56 late-season linear decline (Kc_mid→Kc_end); Zadoks Z70-Z89"
+    },
+    {
+      "stage_index": 5,
+      "key": "maturity",
+      "name_en": "Maturity",
+      "name_ur": "پکائی اور کٹائی کا مرحلہ",
+      "zadoks": "Z90-Z99",
+      "gdd_min": 1550,
+      "gdd_max": 2200,
+      "das_min": 129,
+      "das_max": 155,
+      "kc_start": 0.40,
+      "kc_end": 0.25,
+      "root_depth_m": 1.10,
+      "depletion_p_base": 0.55,
+      "confidence": "sourced",
+      "citation": "FAO-56 Table 12 (Kc_end=0.25-0.40); Zadoks Z90-Z99"
+    }
+  ],
+  "soil_profiles": {
+    "sandy_loam": {
+      "label_en": "Sandy Loam",
+      "label_ur": "ریتلی میرا زمین",
+      "fc": 0.22,
+      "wp": 0.10,
+      "taw_mm_per_m": 120.0,
+      "cri_das": 20,
+      "irrigation_interval_delta_days": -3,
+      "rain_irrigation_delay_mm": 15.0,
+      "rain_leaching_delay_mm": 15.0,
+      "waterlogging_risk": "low",
+      "leaching_risk": "high",
+      "taw_confidence": "sourced",
+      "threshold_confidence": "heuristic",
+      "citation": "FAO-56 Table 19 (Sandy Loam AWC 110-150 mm/m); leaching threshold heuristic"
+    },
+    "loam": {
+      "label_en": "Loam",
+      "label_ur": "میرا زمین",
+      "fc": 0.27,
+      "wp": 0.12,
+      "taw_mm_per_m": 150.0,
+      "cri_das": 22,
+      "irrigation_interval_delta_days": 0,
+      "rain_irrigation_delay_mm": 12.0,
+      "rain_leaching_delay_mm": 18.0,
+      "waterlogging_risk": "low",
+      "leaching_risk": "moderate",
+      "taw_confidence": "sourced",
+      "threshold_confidence": "heuristic",
+      "citation": "FAO-56 Table 19 (Loam AWC 130-180 mm/m); AARI CRI 20-25 DAS"
+    },
+    "clay_loam": {
+      "label_en": "Clay Loam",
+      "label_ur": "بھاری میرا زمین",
+      "fc": 0.32,
+      "wp": 0.16,
+      "taw_mm_per_m": 160.0,
+      "cri_das": 23,
+      "irrigation_interval_delta_days": 2,
+      "rain_irrigation_delay_mm": 12.0,
+      "rain_leaching_delay_mm": 18.0,
+      "waterlogging_risk": "moderate",
+      "leaching_risk": "low",
+      "taw_confidence": "sourced",
+      "threshold_confidence": "heuristic",
+      "citation": "FAO-56 Table 19 (Clay Loam AWC 140-180 mm/m); AARI Faisalabad"
+    },
+    "clay": {
+      "label_en": "Clay",
+      "label_ur": "چکنی مٹی (بھاری زمین)",
+      "fc": 0.38,
+      "wp": 0.24,
+      "taw_mm_per_m": 140.0,
+      "cri_das": 28,
+      "irrigation_interval_delta_days": 4,
+      "rain_irrigation_delay_mm": 10.0,
+      "rain_leaching_delay_mm": 20.0,
+      "waterlogging_risk": "high",
+      "leaching_risk": "very_low",
+      "taw_confidence": "sourced",
+      "threshold_confidence": "heuristic",
+      "citation": "FAO-56 Table 19 (Clay AWC 120-160 mm/m, high FC/WP & slow drainage); AARI post-rice clay CRI 28-35 DAS"
+    }
+  },
+  "salinity_profile": {
+    "leaching_fraction_add": 0.15,
+    "zinc_33_kg_per_acre": 6.0,
+    "zinc_21_kg_per_acre": 9.5,
+    "advisory_en": "Saline/Alkaline soil flag active: apply 6 kg/acre Zinc Sulphate (33%) mixed with dry sand at 1st irrigation (never mix physically with raw DAP) and maintain light frequent irrigation with +15% leaching allowance.",
+    "advisory_ur": "کلراٹھی / کھاری زمین: پہلے پانی پر 6 کلوگرام زنک سلفیٹ (33%) خشک مٹی میں ملا کر چھٹہ کریں (ڈی اے پی میں ہرگز نہ ملائیں) اور ہلکی باقاعدہ آبپاشی کریں۔",
+    "confidence": "sourced",
+    "citation": "Punjab Soil Fertility Research Institute (SFRI) & FAO-56 salinity leaching"
+  },
+  "soil_fertility_targets": {
+    "poor": {
+      "label_en": "Poor / Low Fertility",
+      "label_ur": "کمزور زمین",
+      "n_kg_ac": 64.0,
+      "p2o5_kg_ac": 46.0,
+      "k2o_kg_ac": 25.0,
+      "confidence": "sourced",
+      "citation": "Punjab Agriculture Dept / SFRI Wheat Production Plan (Poor Soil: 2 DAP + 2 Urea + 1 SOP = 64 N, 46 P2O5, 25 K2O kg/ac)"
+    },
+    "medium": {
+      "label_en": "Medium Fertility",
+      "label_ur": "درمیانی زرخیز زمین",
+      "n_kg_ac": 50.0,
+      "p2o5_kg_ac": 34.5,
+      "k2o_kg_ac": 25.0,
+      "confidence": "sourced",
+      "citation": "Punjab Agriculture Dept / SFRI Wheat Production Plan (Medium Soil: 1.5 DAP + 1.75 Urea + 1 SOP = ~50-54 N, 34.5 P2O5, 25 K2O kg/ac)"
+    },
+    "fertile": {
+      "label_en": "Fertile / Rich Soil",
+      "label_ur": "زرخیز زمین",
+      "n_kg_ac": 38.0,
+      "p2o5_kg_ac": 23.0,
+      "k2o_kg_ac": 12.5,
+      "confidence": "sourced",
+      "citation": "Punjab Agriculture Dept / SFRI Wheat Production Plan (Fertile Soil: 1 DAP + 1.25-1.5 Urea + 0.5 SOP = ~38-43 N, 23 P2O5, 12.5 K2O kg/ac)"
+    }
+  },
+  "variety_profiles": {
+    "akbar-2019": {
+      "display_name": "Akbar-2019",
+      "maturity_days": 142,
+      "gdd_maturity": 1600,
+      "rust_modifier": 0.55,
+      "rust_modifier_confidence": "heuristic",
+      "heat_onset_c": 30.0,
+      "heat_severe_c": 35.0,
+      "lodging_gust_delta_kmh": 0.0,
+      "traits_en": "High yield, biofortified high Zinc, excellent yellow & leaf rust resistance",
+      "citation": "WRI / AARI Faisalabad (Akbar-2019 official release; HarvestPlus)"
+    },
+    "dilkash-2020": {
+      "display_name": "Dilkash-2020",
+      "maturity_days": 148,
+      "gdd_maturity": 1660,
+      "rust_modifier": 0.60,
+      "rust_modifier_confidence": "heuristic",
+      "heat_onset_c": 30.0,
+      "heat_severe_c": 35.0,
+      "lodging_gust_delta_kmh": 3.0,
+      "traits_en": "Medium-long maturity (145-150d), strong lodging resistance, durable rust resistance, ~15.1% protein",
+      "citation": "WRI Faisalabad (SABRAO J. Breed. Genet. — Dilkash-2020)"
+    },
+    "subhani-2021": {
+      "display_name": "Subhani-2021",
+      "maturity_days": 150,
+      "gdd_maturity": 1680,
+      "rust_modifier": 0.60,
+      "rust_modifier_confidence": "heuristic",
+      "heat_onset_c": 30.0,
+      "heat_severe_c": 35.0,
+      "lodging_gust_delta_kmh": 2.0,
+      "traits_en": "Medium-long maturity (145-155d), strong stem & upright flag leaf, high-input yield potential",
+      "citation": "WRI / AARI Faisalabad (JAPS / J. Agric. Res. — Subhani-2021)"
+    },
+    "fakhar-e-bhakkar": {
+      "display_name": "Fakhar-e-Bhakkar",
+      "maturity_days": 140,
+      "gdd_maturity": 1560,
+      "rust_modifier": 0.55,
+      "rust_modifier_confidence": "heuristic",
+      "heat_onset_c": 32.0,
+      "heat_severe_c": 36.5,
+      "lodging_gust_delta_kmh": 0.0,
+      "traits_en": "Exceptional terminal heat & drought tolerance, ideal for sandy/dry zones & slightly delayed sowing",
+      "citation": "AZRI Bhakkar (Fakhar-e-Bhakkar official cultivar profile)"
+    },
+    "default": {
+      "display_name": "General Irrigated Wheat",
+      "maturity_days": 145,
+      "gdd_maturity": 1620,
+      "rust_modifier": 1.00,
+      "rust_modifier_confidence": "heuristic",
+      "heat_onset_c": 30.0,
+      "heat_severe_c": 35.0,
+      "lodging_gust_delta_kmh": 0.0,
+      "traits_en": "Standard Punjab irrigated spring wheat baseline",
+      "citation": "Punjab Agriculture Department Wheat Production Plan"
+    }
+  },
+  "sowing_method_profiles": {
+    "drill": {
+      "label_en": "Drill Sowing (9 inch)",
+      "label_ur": "ڈرل کاشت",
+      "water_efficiency_factor": 1.00,
+      "lodging_gust_delta_kmh": 0.0,
+      "weed_pressure": "normal",
+      "volatilization_warning": false,
+      "confidence": "sourced",
+      "citation": "AARI Faisalabad standard drill sowing"
+    },
+    "bed": {
+      "label_en": "Raised Bed Planter (FIRB)",
+      "label_ur": "بیڈ پلانٹر کاشت",
+      "water_efficiency_factor": 0.78,
+      "lodging_gust_delta_kmh": 4.0,
+      "weed_pressure": "low",
+      "volatilization_warning": true,
+      "confidence": "sourced",
+      "citation": "PCRWR / PARC / CIMMYT FIRB trials (15-35% water savings & lodging reduction)"
+    },
+    "broadcast": {
+      "label_en": "Broadcasting (Chhatta)",
+      "label_ur": "چھٹہ کاشت",
+      "water_efficiency_factor": 1.05,
+      "lodging_gust_delta_kmh": -2.0,
+      "weed_pressure": "high",
+      "volatilization_warning": false,
+      "confidence": "heuristic",
+      "citation": "Punjab extension advisory (higher seed & weed competition vs. drill)"
+    }
+  },
+  "fertilizer_products": {
+    "dap_18_46": {
+      "name_en": "DAP (18-46-0)",
+      "name_ur": "ڈی اے پی (18-46-0)",
+      "bag_weight_kg": 50.0,
+      "n_kg_per_bag": 9.0,
+      "p2o5_kg_per_bag": 23.0,
+      "k2o_kg_per_bag": 0.0,
+      "price_pkr": 12000,
+      "max_bags_per_acre": 2.5
+    },
+    "urea_46_0": {
+      "name_en": "Urea (46-0-0)",
+      "name_ur": "یوریا (46-0-0)",
+      "bag_weight_kg": 50.0,
+      "n_kg_per_bag": 23.0,
+      "p2o5_kg_per_bag": 0.0,
+      "k2o_kg_per_bag": 0.0,
+      "price_pkr": 4400,
+      "max_bags_per_acre": 3.0
+    },
+    "np_22_20": {
+      "name_en": "Nitrophos (22-20-0)",
+      "name_ur": "نائٹروفاس (22-20-0)",
+      "bag_weight_kg": 50.0,
+      "n_kg_per_bag": 11.0,
+      "p2o5_kg_per_bag": 10.0,
+      "k2o_kg_per_bag": 0.0,
+      "price_pkr": 7800,
+      "max_bags_per_acre": 4.0
+    },
+    "np_23_23": {
+      "name_en": "Nitrophos (23-23-0)",
+      "name_ur": "نائٹروفاس (23-23-0)",
+      "bag_weight_kg": 50.0,
+      "n_kg_per_bag": 11.5,
+      "p2o5_kg_per_bag": 11.5,
+      "k2o_kg_per_bag": 0.0,
+      "price_pkr": 8200,
+      "max_bags_per_acre": 4.0
+    },
+    "can_26_0": {
+      "name_en": "CAN (26-0-0)",
+      "name_ur": "گوارا / کین کھاد (26-0-0)",
+      "bag_weight_kg": 50.0,
+      "n_kg_per_bag": 13.0,
+      "p2o5_kg_per_bag": 0.0,
+      "k2o_kg_per_bag": 0.0,
+      "price_pkr": 4300,
+      "max_bags_per_acre": 3.5
+    },
+    "ssp_0_18": {
+      "name_en": "SSP (0-18-0)",
+      "name_ur": "ایس ایس پی (0-18-0)",
+      "bag_weight_kg": 50.0,
+      "n_kg_per_bag": 0.0,
+      "p2o5_kg_per_bag": 9.0,
+      "k2o_kg_per_bag": 0.0,
+      "price_pkr": 3200,
+      "max_bags_per_acre": 4.0
+    },
+    "sop_0_0_50": {
+      "name_en": "SOP (0-0-50)",
+      "name_ur": "پوٹاش ایس او پی (0-0-50)",
+      "bag_weight_kg": 50.0,
+      "n_kg_per_bag": 0.0,
+      "p2o5_kg_per_bag": 0.0,
+      "k2o_kg_per_bag": 25.0,
+      "price_pkr": 11500,
+      "max_bags_per_acre": 1.5
+    }
+  },
+  "brand_grade_map": {
+    "fatima": {
+      "brand_label": "Fatima Fertilizer Group (Sarsabz)",
+      "nitrophos_product": "np_22_20",
+      "n_product_for_np": "can_26_0",
+      "zinc_grade_pct": 33
+    },
+    "engro": {
+      "brand_label": "Engro Fertilizers (Zarkhez / Zorawar)",
+      "nitrophos_product": "np_23_23",
+      "n_product_for_np": "can_26_0",
+      "zinc_grade_pct": 33
+    },
+    "ffc": {
+      "brand_label": "FFC (Sona Urea & DAP)",
+      "nitrophos_product": "np_23_23",
+      "n_product_for_np": "urea_46_0",
+      "zinc_grade_pct": 33
+    },
+    "default": {
+      "brand_label": "Standard Certified Dealer",
+      "nitrophos_product": "np_22_20",
+      "n_product_for_np": "can_26_0",
+      "zinc_grade_pct": 33
+    }
+  },
+  "fertilizer_portfolios": {
+    "dap_urea": {
+      "label_en": "DAP + Urea + SOP",
+      "label_ur": "ڈی اے پی + یوریا + پوٹاش",
+      "p_carrier": "dap_18_46",
+      "n_carrier": "urea_46_0",
+      "k_carrier": "sop_0_0_50",
+      "organic_n_credit_mult": 1.0,
+      "organic_p_credit_mult": 1.0,
+      "confidence": "sourced"
+    },
+    "nitrophos_can": {
+      "label_en": "Nitrophos + CAN + SOP",
+      "label_ur": "نائٹروفاس + کین + پوٹاش",
+      "p_carrier": "brand_nitrophos",
+      "n_carrier": "can_26_0",
+      "k_carrier": "sop_0_0_50",
+      "organic_n_credit_mult": 1.0,
+      "organic_p_credit_mult": 1.0,
+      "confidence": "sourced"
+    },
+    "ssp_urea": {
+      "label_en": "SSP + Urea + SOP",
+      "label_ur": "ایس ایس پی + یوریا + پوٹاش",
+      "p_carrier": "ssp_0_18",
+      "n_carrier": "urea_46_0",
+      "k_carrier": "sop_0_0_50",
+      "organic_n_credit_mult": 1.0,
+      "organic_p_credit_mult": 1.0,
+      "confidence": "sourced"
+    },
+    "organic_urea": {
+      "label_en": "Organic/FYM + Reduced DAP & Urea",
+      "label_ur": "دیسی کھاد + کم ڈی اے پی و یوریا",
+      "p_carrier": "dap_18_46",
+      "n_carrier": "urea_46_0",
+      "k_carrier": "sop_0_0_50",
+      "organic_n_credit_mult": 0.80,
+      "organic_p_credit_mult": 0.75,
+      "confidence": "heuristic"
+    }
+  },
+  "thresholds": {
+    "harvest_stop_days_before": {
+      "value": 15,
+      "unit": "days",
+      "confidence": "sourced",
+      "citation": "AARI Faisalabad (stop irrigation 15-20 days before harvest)"
+    },
+    "lodging_wind_gust_block_kmh": {
+      "value": 24.0,
+      "unit": "km/h",
+      "confidence": "heuristic",
+      "citation": "Punjab lodging advisories (>24 km/h gusts flatten irrigated post-booting wheat)"
+    },
+    "lodging_wind_caution_kmh": {
+      "value": 15.0,
+      "unit": "km/h",
+      "confidence": "sourced",
+      "citation": "Punjab extension advisory (avoid post-booting watering above 10-18 km/h wind)"
+    },
+    "spray_wind_max_kmh": {
+      "value": 15.0,
+      "unit": "km/h",
+      "confidence": "sourced",
+      "citation": "Iowa State Extension / Agriculture Victoria (max 15 km/h spray drift limit)"
+    },
+    "spray_wind_min_kmh": {
+      "value": 3.0,
+      "unit": "km/h",
+      "confidence": "sourced",
+      "citation": "Iowa State Extension (<3 km/h dead calm signals temperature inversion drift risk)"
+    },
+    "spray_temp_max_c": {
+      "value": 32.0,
+      "unit": "C",
+      "confidence": "heuristic",
+      "citation": "General foliar spray evaporation / phytotoxicity ceiling"
+    },
+    "rust_temp_min_c": {
+      "value": 7.0,
+      "unit": "C",
+      "confidence": "sourced",
+      "citation": "USDA-ARS Cereal Disease Lab / CIMMYT (Puccinia striiformis active band 7-18C)"
+    },
+    "rust_temp_max_c": {
+      "value": 18.0,
+      "unit": "C",
+      "confidence": "sourced",
+      "citation": "USDA-ARS Cereal Disease Lab / CIMMYT (optimal 10-15C, active 7-18C)"
+    },
+    "rust_inhibit_temp_c": {
+      "value": 25.0,
+      "unit": "C",
+      "confidence": "sourced",
+      "citation": "USDA-ARS Cereal Disease Lab (temperatures >25C strongly inhibit stripe rust)"
+    },
+    "rust_wet_rh_pct": {
+      "value": 90.0,
+      "unit": "%",
+      "confidence": "sourced",
+      "citation": "USDA-ARS / CIMMYT (free moisture / saturation leaf-wetness proxy)"
+    },
+    "rust_dew_spread_c": {
+      "value": 2.0,
+      "unit": "C",
+      "confidence": "heuristic",
+      "citation": "Agrometeorology dew-point spread proxy (T - Td <= 2C implies leaf wetness)"
+    },
+    "rust_min_wet_hours_alert": {
+      "value": 6,
+      "unit": "hours",
+      "confidence": "sourced",
+      "citation": "USDA-ARS / Bayer Cereal Pathology (3h min, 6-8h optimal infection dew period)"
+    },
+    "aphid_etl_per_tiller": {
+      "value": 25,
+      "unit": "aphids/tiller",
+      "confidence": "sourced",
+      "citation": "Directorate General of Pest Warning Punjab (agripunjab.gov.pk) & PARC"
+    },
+    "light_rain_incorporation_min_mm": {
+      "value": 5.0,
+      "unit": "mm",
+      "confidence": "heuristic",
+      "citation": "Light 5-10 mm rainfall aids surface urea incorporation into soil"
+    },
+    "light_rain_incorporation_max_mm": {
+      "value": 10.0,
+      "unit": "mm",
+      "confidence": "heuristic",
+      "citation": "Light 5-10 mm rainfall aids surface urea incorporation without leaching"
+    },
+    "missed_urea_catchup_das": {
+      "value": 35,
+      "unit": "DAS",
+      "confidence": "heuristic",
+      "citation": "Late 1st topdress catch-up window before stem elongation completes"
+    }
+  },
+  "rules": [
+    {
+      "rule_id": "IRR_T1_HARVEST_CUTOFF",
+      "domain": "irrigation",
+      "precedence_tier": 1,
+      "priority": 100,
+      "action_code": "STOP_FOR_HARVEST",
+      "severity": "critical",
+      "conditions": [
+        { "fact": "is_harvest_cutoff", "op": "==", "value": true }
+      ],
+      "title_en": "Stop All Irrigation (Pre-Harvest Drying)",
+      "title_ur": "پانی مکمل بند کریں (کٹائی کی تیاری)",
+      "advice_en": "Crop is in Maturity or within 15 days of harvest ({days_to_harvest}d left). Stop all watering immediately so kernels dry cleanly below 12-14% moisture for combine harvesting.",
+      "advice_ur": "فصل پکائی کے مرحلے پر ہے یا کٹائی میں {days_to_harvest} دن باقی ہیں۔ دانے کی نمی 12-14% تک لانے کے لیے آبپاشی فوراً بند کر دیں۔",
+      "citation": "AARI Faisalabad (stop watering 15-20 days before harvest)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "IRR_T1_HEAT_WIND_CONFLICT",
+      "domain": "irrigation",
+      "precedence_tier": 1,
+      "priority": 95,
+      "action_code": "HOLD_WIND_LODGING",
+      "severity": "critical",
+      "conditions": [
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "stage_index", "op": ">=", "value": 2 },
+        { "fact": "lodging_gust_exceeded", "op": "==", "value": true },
+        { "fact": "heat_stress_active", "op": "==", "value": true }
+      ],
+      "title_en": "Hold Daytime Irrigation — Gusts + Heat Conflict",
+      "title_ur": "دن میں پانی روکیں — تیز جھکڑ اور گرمی کا خطرہ",
+      "advice_en": "Conflict resolved (Tier 1 Safety > Heat Cooling): Wind gusts ({max_gust_48h_kmh} km/h ≥ {lodging_block_kmh} km/h) AND heat stress ({max_temp_48h_c}°C) are both forecast. DO NOT flood-irrigate during windy daytime; apply a light cooling irrigation ONLY during calm night/early-morning hours (<10 km/h).",
+      "advice_ur": "تیز ہوا ({max_gust_48h_kmh} کلومیٹر/گھنٹہ) اور گرمی ({max_temp_48h_c}°C) دونوں کا امکان ہے۔ فصل گرنے سے بچانے کے لیے دن میں پانی ہرگز نہ لگائیں؛ صرف پرسکون رات یا صبح سویرے (<10 km/h) ہلکا پانی دیں۔",
+      "citation": "Punjab Extension Lodging Guardrail + PARC Terminal Heat Advisory",
+      "confidence": "heuristic"
+    },
+    {
+      "rule_id": "IRR_T1_WIND_LODGING_HOLD",
+      "domain": "irrigation",
+      "precedence_tier": 1,
+      "priority": 90,
+      "action_code": "HOLD_WIND_LODGING",
+      "severity": "critical",
+      "conditions": [
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "stage_index", "op": ">=", "value": 2 },
+        { "fact": "lodging_gust_exceeded", "op": "==", "value": true }
+      ],
+      "title_en": "Delay Irrigation — High Wind Gust Lodging Risk",
+      "title_ur": "پانی مؤخر کریں — فصل گرنے (Lodging) کا خطرہ",
+      "advice_en": "Forecast wind gusts reach {max_gust_48h_kmh} km/h (limit {lodging_block_kmh} km/h for {variety_name}). Softening root-zone soil now risks severe crop lodging. Wait until calm window ({best_irrigation_day}).",
+      "advice_ur": "آئندہ 48 گھنٹوں میں {max_gust_48h_kmh} کلومیٹر/گھنٹہ جھکڑ کا امکان ہے۔ اس مرحلے پر پانی لگانے سے فصل گر سکتی ہے۔ پرسکون دن ({best_irrigation_day}) تک انتظار کریں۔",
+      "citation": "Punjab Extension Lodging Guidelines (avoid watering when gusts >=24 km/h)",
+      "confidence": "heuristic"
+    },
+    {
+      "rule_id": "IRR_T1_RAIN_DELAY",
+      "domain": "irrigation",
+      "precedence_tier": 1,
+      "priority": 85,
+      "action_code": "DELAY_FOR_RAIN",
+      "severity": "high",
+      "conditions": [
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "rain_72h_mm", "op": ">=", "fact_ref": "soil_rain_irrigation_delay_mm" }
+      ],
+      "title_en": "Delay Irrigation — Significant Rain Forecast",
+      "title_ur": "پانی روکیں — آئندہ 72 گھنٹوں میں بارش متوقع",
+      "advice_en": "{rain_72h_mm} mm of rain is forecast within 72 hours (threshold {soil_rain_irrigation_delay_mm} mm for {soil_label_en}). Skip irrigation now to conserve water and avoid root waterlogging.",
+      "advice_ur": "آئندہ 72 گھنٹوں میں {rain_72h_mm} ملی میٹر بارش متوقع ہے ({soil_label_ur} کے لیے حد {soil_rain_irrigation_delay_mm}mm)۔ پانی بچائیں اور جڑوں کو زیادہ نمی سے محفوظ رکھیں۔",
+      "citation": "FAO-56 Water Balance + Soil Drainage Protection",
+      "confidence": "heuristic"
+    },
+    {
+      "rule_id": "IRR_T2_CRITICAL_CRI",
+      "domain": "irrigation",
+      "precedence_tier": 2,
+      "priority": 80,
+      "action_code": "IRRIGATE_NOW",
+      "severity": "critical",
+      "conditions": [
+        { "fact": "cri_due_now", "op": "==", "value": true }
+      ],
+      "title_en": "Apply 1st Critical CRI Irrigation Now",
+      "title_ur": "کور کا پہلا اہم پانی فوراً لگائیں",
+      "advice_en": "Crown Root Initiation (Day {das}, target ~{cri_das} DAS for {soil_label_en}) is the most yield-critical watering window. Apply {recommended_depth_mm} mm ({sowing_method_note}) and pair with your 1st N topdress.",
+      "advice_ur": "بوائی کے {das} دن پر کور (CRI) کا پہلا پانی فصل کی پیداوار کے لیے سب سے اہم ہے۔ {recommended_depth_mm} ملی میٹر ہلکا پانی لگائیں اور پہلی نائٹروجن قسط ساتھ دیں۔",
+      "citation": "AARI Faisalabad (CRI 20-25 DAS; 28-35 DAS on heavy clay)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "IRR_T2_HEAT_COOLING",
+      "domain": "irrigation",
+      "precedence_tier": 2,
+      "priority": 75,
+      "action_code": "IRRIGATE_LIGHT",
+      "severity": "high",
+      "conditions": [
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "stage_index", "op": ">=", "value": 3 },
+        { "fact": "stage_index", "op": "<=", "value": 4 },
+        { "fact": "heat_stress_active", "op": "==", "value": true },
+        { "fact": "max_gust_48h_kmh", "op": "<", "value": 15.0 }
+      ],
+      "title_en": "Apply Light Cooling Irrigation (Terminal Heat)",
+      "title_ur": "گرمی سے بچاؤ کے لیے ہلکا پانی لگائیں",
+      "advice_en": "High temperatures ({max_temp_48h_c}°C, VPD {vpd_kpa} kPa) threaten pollen viability and grain weight for {variety_name}. Winds are calm — apply a light {light_depth_mm} mm irrigation in evening/early morning.",
+      "advice_ur": "زیادہ درجہ حرارت ({max_temp_48h_c}°C) بور اور دانے کے وزن کو متاثر کر سکتا ہے۔ ہوا پرسکون ہے، شام یا صبح سویرے {light_depth_mm} ملی میٹر ہلکا پانی لگائیں۔",
+      "citation": "PARC / PASTIC Terminal Heat Stress Advisory (>30C onset, >35C severe)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "IRR_T4_FAO56_DEFICIT",
+      "domain": "irrigation",
+      "precedence_tier": 4,
+      "priority": 60,
+      "action_code": "IRRIGATE_NOW",
+      "severity": "high",
+      "conditions": [
+        { "fact": "water_balance_active", "op": "==", "value": true },
+        { "fact": "soil_depletion_mm", "op": ">=", "fact_ref": "raw_threshold_mm" }
+      ],
+      "title_en": "Irrigate — Root-Zone Moisture Depleted (FAO-56)",
+      "title_ur": "پانی لگائیں — زمین کی نمی ختم ہو رہی ہے",
+      "advice_en": "Estimated root-zone depletion ({soil_depletion_mm} mm) reached Readily Available Water ({raw_threshold_mm} mm; ETc={etc_mm_day} mm/day, Kc={kc_today}). Apply ~{recommended_depth_mm} mm on {best_irrigation_day} ({warabandi_note}).",
+      "advice_ur": "جڑوں کے حصے میں نمی کی کمی ({soil_depletion_mm}mm) حد ({raw_threshold_mm}mm) تک پہنچ گئی ہے۔ {best_irrigation_day} کو تقریباً {recommended_depth_mm} ملی میٹر پانی لگائیں۔",
+      "citation": "FAO-56 Bucket Water Balance (Table 12 Kc, Table 19 TAW, Table 22 p-adjusted RAW)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "IRR_T4_MILESTONE_DUE",
+      "domain": "irrigation",
+      "precedence_tier": 4,
+      "priority": 55,
+      "action_code": "IRRIGATE_NOW",
+      "severity": "normal",
+      "conditions": [
+        { "fact": "pending_irrigation_due", "op": "==", "value": true }
+      ],
+      "title_en": "Scheduled Irrigation Milestone Due",
+      "title_ur": "شیڈول کے مطابق آبپاشی کا وقت",
+      "advice_en": "{next_irrigation_name} (target Day {next_irrigation_das}) is due. Apply ~{recommended_depth_mm} mm ({sowing_method_note}). Best window: {best_irrigation_day} ({warabandi_note}).",
+      "advice_ur": "{next_irrigation_name} (ہدف دن {next_irrigation_das}) کا وقت آ گیا ہے۔ تقریباً {recommended_depth_mm} ملی میٹر پانی {best_irrigation_day} کو لگائیں۔",
+      "citation": "AARI Faisalabad Critical Irrigation Schedule",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "IRR_T4_MONITOR",
+      "domain": "irrigation",
+      "precedence_tier": 4,
+      "priority": 10,
+      "action_code": "MONITOR",
+      "severity": "low",
+      "conditions": [],
+      "title_en": "Soil Moisture Adequate — Monitor",
+      "title_ur": "زمین میں نمی تسلی بخش ہے — نگرانی جاری رکھیں",
+      "advice_en": "No immediate irrigation needed (ETc={etc_mm_day} mm/day, depletion {soil_depletion_mm}/{raw_threshold_mm} mm). Next scheduled event: {next_irrigation_name} around Day {next_irrigation_das}.",
+      "advice_ur": "فی الحال فوری پانی کی ضرورت نہیں۔ اگلی متوقع آبپاشی: {next_irrigation_name} (تقریباً دن {next_irrigation_das})۔",
+      "citation": "FAO-56 Water Balance & AARI Schedule",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "FERT_T1_POST_BOOTING_CUTOFF",
+      "domain": "fertilizer",
+      "precedence_tier": 1,
+      "priority": 100,
+      "action_code": "COMPLETE_NO_SOIL_INPUT",
+      "severity": "normal",
+      "conditions": [
+        { "fact": "stage_index", "op": ">=", "value": 3 }
+      ],
+      "title_en": "Stop Soil Nitrogen — Post-Booting Cutoff",
+      "title_ur": "زمینی کھاد بند کریں — سٹہ/بور مرحلہ",
+      "advice_en": "Crop is at {stage_name_en} (Stage ≥ Flowering). Granular soil Urea/CAN no longer increases grain yield and elevates lodging/rust risk. Focus on flag-leaf health.",
+      "advice_ur": "فصل {stage_name_ur} پر پہنچ چکی ہے۔ اس مرحلے پر زمینی یوریا/کین سے پیداوار نہیں بڑھتی بلکہ فصل گرنے کا خطرہ بڑھتا ہے۔ جھنڈا پتے کی حفاظت کریں۔",
+      "citation": "Punjab Agriculture Dept / AARI (complete all N topdress before Booting)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "FERT_T1_HEAVY_RAIN_LEACHING",
+      "domain": "fertilizer",
+      "precedence_tier": 1,
+      "priority": 90,
+      "action_code": "DELAY_RAIN_LEACHING",
+      "severity": "high",
+      "conditions": [
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "fertilizer_split_due", "op": "==", "value": true },
+        { "fact": "rain_48h_mm", "op": ">=", "fact_ref": "soil_rain_leaching_delay_mm" }
+      ],
+      "title_en": "Delay Fertilizer — Heavy Rain Leaching Risk",
+      "title_ur": "کھاد مؤخر کریں — تیز بارش سے ضیاع کا خطرہ",
+      "advice_en": "{rain_48h_mm} mm rain is forecast within 48h (limit {soil_rain_leaching_delay_mm} mm on {soil_label_en}). Broadcasting {next_fert_summary} now risks nitrate leaching/runoff. Apply on {best_fertilizer_day}.",
+      "advice_ur": "آئندہ 48 گھنٹوں میں {rain_48h_mm} ملی میٹر بارش کا امکان ہے ({soil_label_ur} پر حد {soil_rain_leaching_delay_mm}mm)۔ {next_fert_summary} ابھی نہ ڈالیں، {best_fertilizer_day} کو دیں۔",
+      "citation": "PARC Soil Nutrient Management (avoid broadcast before heavy rain >15-20 mm)",
+      "confidence": "heuristic"
+    },
+    {
+      "rule_id": "FERT_T3_MISSED_UREA_CATCHUP",
+      "domain": "fertilizer",
+      "precedence_tier": 3,
+      "priority": 80,
+      "action_code": "APPLY_CATCHUP_SPLIT",
+      "severity": "high",
+      "conditions": [
+        { "fact": "first_topdress_overdue", "op": "==", "value": true },
+        { "fact": "stage_index", "op": "<=", "value": 2 }
+      ],
+      "title_en": "Catch-Up Nitrogen Topdress Needed",
+      "title_ur": "رہ جانے والی پہلی نائٹروجن قسط فوری دیں",
+      "advice_en": "1st Nitrogen topdress was not marked applied by Day 35 (now Day {das}). Apply catch-up dose ({next_fert_summary}) immediately with irrigation before booting completes. {salinity_fert_note}",
+      "advice_ur": "پہلی نائٹروجن قسط دن 35 تک نہیں لگی (آج دن {das})۔ گوبھ مکمل ہونے سے پہلے {next_fert_summary} فوری پانی کے ساتھ دیں۔ {salinity_fert_note_ur}",
+      "citation": "Punjab Extension Catch-Up Nutrient Guidance",
+      "confidence": "heuristic"
+    },
+    {
+      "rule_id": "FERT_T4_LIGHT_RAIN_BONUS_SPLIT",
+      "domain": "fertilizer",
+      "precedence_tier": 4,
+      "priority": 70,
+      "action_code": "APPLY_SPLIT",
+      "severity": "high",
+      "conditions": [
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "fertilizer_split_due", "op": "==", "value": true },
+        { "fact": "light_rain_incorporation_window", "op": "==", "value": true }
+      ],
+      "title_en": "Ideal Topdress Window (Light Rain Incorporation)",
+      "title_ur": "کھاد کے لیے بہترین وقت (ہلکی بارش مددگار)",
+      "advice_en": "Light rain ({rain_48h_mm} mm, ideal 5-10 mm) will gently incorporate {next_fert_summary} into the root zone with low volatilization loss. Apply on {best_fertilizer_day}. {salinity_fert_note}",
+      "advice_ur": "ہلکی بارش ({rain_48h_mm}mm) کھاد کو زمین میں جذب کرنے میں مددگار ہے۔ {next_fert_summary}، {best_fertilizer_day} کو چھٹہ کریں۔ {salinity_fert_note_ur}",
+      "citation": "Agronomic Urea Incorporation Guidance + Punjab SFRI Dose",
+      "confidence": "heuristic"
+    },
+    {
+      "rule_id": "FERT_T4_APPLY_DUE_SPLIT",
+      "domain": "fertilizer",
+      "precedence_tier": 4,
+      "priority": 60,
+      "action_code": "APPLY_SPLIT",
+      "severity": "high",
+      "conditions": [
+        { "fact": "fertilizer_split_due", "op": "==", "value": true }
+      ],
+      "title_en": "Apply Scheduled Fertilizer Split With Irrigation",
+      "title_ur": "شیڈول کے مطابق کھاد کی قسط پانی کے ساتھ دیں",
+      "advice_en": "Split #{next_fert_split} is due: apply {next_fert_summary} paired with your irrigation window ({best_fertilizer_day}). {bed_volatilization_note} {salinity_fert_note}",
+      "advice_ur": "قسط #{next_fert_split} کا وقت ہے: {next_fert_summary} آبپاشی ({best_fertilizer_day}) کے ساتھ لگائیں۔ {bed_volatilization_note_ur} {salinity_fert_note_ur}",
+      "citation": "Punjab Agriculture Dept / SFRI Wheat Production Plan",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "FERT_T4_BOOTING_FOLIAR",
+      "domain": "fertilizer",
+      "precedence_tier": 4,
+      "priority": 45,
+      "action_code": "APPLY_FOLIAR",
+      "severity": "normal",
+      "conditions": [
+        { "fact": "stage_index", "op": "==", "value": 2 }
+      ],
+      "title_en": "Booting Foliar Potash & Boron Boost",
+      "title_ur": "گوبھ پر پوٹاش اور بوران کا فولیئر سپرے",
+      "advice_en": "Soil nitrogen splits are winding down; at Booting, a 2% Potassium + Boron foliar spray in calm weather ({best_spray_day}) boosts spikelet fertility and grain filling.",
+      "advice_ur": "گوبھ کے مرحلے پر پرسکون موسم ({best_spray_day}) میں 2% پوٹاش اور بوران کا سپرے سٹے میں دانوں کی زرخیزی بڑھاتا ہے۔",
+      "citation": "AARI Faisalabad Booting Micronutrient Advisory",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "FERT_T4_ON_TRACK",
+      "domain": "fertilizer",
+      "precedence_tier": 4,
+      "priority": 10,
+      "action_code": "ON_TRACK",
+      "severity": "low",
+      "conditions": [],
+      "title_en": "Nutrient Program On Track",
+      "title_ur": "کھاد کا پروگرام شیڈول کے مطابق ہے",
+      "advice_en": "No fertilizer application needed today. Next planned split: {next_fert_summary} around Day {next_fert_das}. {salinity_fert_note}",
+      "advice_ur": "آج کسی کھاد کی ضرورت نہیں۔ اگلی قسط: {next_fert_summary} (تقریباً دن {next_fert_das})۔ {salinity_fert_note_ur}",
+      "citation": "Punjab Agriculture Dept / SFRI Schedule",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "PROT_T1_ANTHESIS_POLLINATION_HOLD",
+      "domain": "protection",
+      "precedence_tier": 1,
+      "priority": 100,
+      "action_code": "HOLD_POLLINATION_WINDOW",
+      "severity": "high",
+      "conditions": [
+        { "fact": "stage_index", "op": "==", "value": 3 },
+        { "fact": "spray_needed", "op": "==", "value": true }
+      ],
+      "title_en": "Avoid Morning Spray — Active Pollination",
+      "title_ur": "صبح سپرے نہ کریں — بور (پولینیشن) کا وقت",
+      "advice_en": "Crop is in Anthesis (Flowering). Avoid chemical spraying during peak morning anther dehiscence; if pest/rust threshold is breached, spray strictly in late afternoon when wind is 3-15 km/h ({best_spray_day}).",
+      "advice_ur": "فصل بور (پھول) کے مرحلے پر ہے۔ صبح پولینیشن کے دوران سپرے ہرگز نہ کریں؛ اگر ضروری ہو تو صرف سہ پہر کو ہلکی ہوا (3-15 km/h) میں کریں۔",
+      "citation": "AARI Faisalabad Anthesis Management Protocol",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "PROT_T1_SPRAY_WEATHER_HOLD",
+      "domain": "protection",
+      "precedence_tier": 1,
+      "priority": 90,
+      "action_code": "DELAY_SPRAY_WEATHER",
+      "severity": "high",
+      "conditions": [
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "spray_needed", "op": "==", "value": true },
+        { "fact": "spray_today_unsafe", "op": "==", "value": true }
+      ],
+      "title_en": "Hold Spraying — Unsafe Wind/Inversion/Rain Today",
+      "title_ur": "آج سپرے روکیں — نامناسب ہوا یا بارش",
+      "advice_en": "Today's spray conditions are unsafe ({spray_unsafe_reason}). Safe spray window requires 3-15 km/h wind and dry foliage. Next optimal spray day: {best_spray_day}.",
+      "advice_ur": "آج سپرے کے لیے موسم نامناسب ہے ({spray_unsafe_reason})۔ محفوظ سپرے کے لیے 3-15 km/h ہوا اور خشک پتے ضروری ہیں۔ بہترین دن: {best_spray_day}۔",
+      "citation": "Iowa State Extension / Agriculture Victoria (3-15 km/h safe spray window)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "PROT_T2_STRIPE_RUST_ALERT",
+      "domain": "protection",
+      "precedence_tier": 2,
+      "priority": 80,
+      "action_code": "SPRAY_FUNGICIDE_WATCH",
+      "severity": "critical",
+      "conditions": [
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "stage_index", "op": ">=", "value": 1 },
+        { "fact": "stage_index", "op": "<=", "value": 4 },
+        { "fact": "rust_risk_index", "op": ">=", "value": 0.60 }
+      ],
+      "title_en": "Yellow Stripe Rust High-Risk Alert",
+      "title_ur": "زرد کنگی (Stripe Rust) کا شدید خطرہ",
+      "advice_en": "{rust_wet_hours_48h} cool humid leaf-wetness hours (7-18°C, RH≥90%/near dew point) detected in 48h (Risk {rust_risk_pct}% for {variety_name}). Inspect flag & lower leaves for yellow pustules; apply recommended fungicide (Propiconazole/Tebuconazole) on {best_spray_day} if lesions appear.",
+      "advice_ur": "آئندہ 48 گھنٹوں میں زرد کنگی کے لیے سازگار {rust_wet_hours_48h} گھنٹے (7-18°C و نمی) موجود ہیں (خطرہ {rust_risk_pct}%)۔ جھنڈا پتوں کا معائنہ کریں اور علامات پر {best_spray_day} کو فنجی سائیڈ سپرے کریں۔",
+      "citation": "USDA-ARS Cereal Disease Lab & CIMMYT (7-18C, >=6h dew period, inhibited >25C)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "PROT_T2_APHID_ETL_BREACHED",
+      "domain": "protection",
+      "precedence_tier": 2,
+      "priority": 75,
+      "action_code": "SPRAY_APHID_ETL",
+      "severity": "critical",
+      "conditions": [
+        { "fact": "observed_aphids_per_tiller", "op": ">=", "value": 25 }
+      ],
+      "title_en": "Aphid ETL Breached (≥25 / Tiller) — Intervene",
+      "title_ur": "سست تیلا حد (25/شاخ) سے تجاوز — تدارک کریں",
+      "advice_en": "Observed count ({observed_aphids_per_tiller} aphids/tiller) exceeds Punjab Pest Warning ETL (25/tiller). Spray targeted aphicide during safe wind window ({best_spray_day}) while preserving ladybird predators.",
+      "advice_ur": "مشاہدہ شدہ سست تیلا ({observed_aphids_per_tiller} فی شاخ) پنجاب پیسٹ وارننگ کی معاشی حد (25 فی شاخ) سے زیادہ ہے۔ محفوظ ہوا ({best_spray_day}) میں سفارش کردہ سپرے کریں۔",
+      "citation": "Directorate General of Pest Warning Punjab (agripunjab.gov.pk) ETL = 25 aphids/tiller",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "PROT_T2_APHID_SCOUTING",
+      "domain": "protection",
+      "precedence_tier": 2,
+      "priority": 65,
+      "action_code": "SCOUT_APHIDS",
+      "severity": "normal",
+      "conditions": [
+        { "fact": "aphid_weather_favorable", "op": "==", "value": true },
+        { "fact": "stage_index", "op": ">=", "value": 2 },
+        { "fact": "stage_index", "op": "<=", "value": 4 }
+      ],
+      "title_en": "Scout Spikes for Wheat Aphids (Sust Tela)",
+      "title_ur": "سست تیلے کے لیے سٹوں کا معائنہ کریں",
+      "advice_en": "Mild weather ({current_temp_c}°C, RH {current_rh_pct}%) during {stage_name_en} favors green aphid colonies. Scout 10 random tillers; spray ONLY if average reaches Punjab ETL of 25 aphids/tiller.",
+      "advice_ur": "معتدل موسم ({current_temp_c}°C) سست تیلے کے لیے سازگار ہے۔ 10 شاخوں کا معائنہ کریں؛ سپرے صرف اسی وقت کریں جب اوسط 25 تیلا فی شاخ تک پہنچے۔",
+      "citation": "Punjab Pest Warning & PARC Aphid Scouting Protocol (ETL 25/tiller)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "PROT_T4_WEED_WINDOW",
+      "domain": "protection",
+      "precedence_tier": 4,
+      "priority": 50,
+      "action_code": "WEED_CONTROL_WINDOW",
+      "severity": "normal",
+      "conditions": [
+        { "fact": "stage_index", "op": "==", "value": 0 },
+        { "fact": "das", "op": ">=", "value": 25 },
+        { "fact": "das", "op": "<=", "value": 45 }
+      ],
+      "title_en": "Post-Emergence Weed Control Window",
+      "title_ur": "جڑی بوٹیوں کے تدارک کا مرحلہ",
+      "advice_en": "Inspect for broadleaf (Bathu/Lehli) and grassy (Dumbi Sitti) weeds after 1st irrigation ({weed_pressure_note}). Apply selective herbicide on moist soil during calm wind ({best_spray_day}).",
+      "advice_ur": "پہلے پانی کے بعد چوڑے پتے (باتھو/لیہلی) اور نوکیلے پتے (دنبی سٹی) والی جڑی بوٹیوں کا معائنہ کریں اور وتر حالت میں پرسکون دن ({best_spray_day}) سپرے کریں۔",
+      "citation": "AARI Faisalabad Wheat Weed Management (25-45 DAS)",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "PROT_T4_CLEAR",
+      "domain": "protection",
+      "precedence_tier": 4,
+      "priority": 10,
+      "action_code": "CLEAR",
+      "severity": "low",
+      "conditions": [],
+      "title_en": "Low Pest & Disease Pressure",
+      "title_ur": "بیماری اور کیڑوں کا دباؤ کم ہے",
+      "advice_en": "Current weather and stage show low immediate disease/pest risk. Continue routine weekly field scouting.",
+      "advice_ur": "موجودہ موسم اور مرحلے میں بیماری یا کیڑوں کا فوری خطرہ کم ہے۔ ہفتہ وار کھیت کا معائنہ جاری رکھیں۔",
+      "citation": "Routine IPM Monitoring",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "HARV_T1_RAIN_HOLD",
+      "domain": "harvest",
+      "precedence_tier": 1,
+      "priority": 95,
+      "action_code": "DELAY_HARVEST_RAIN",
+      "severity": "critical",
+      "conditions": [
+        { "fact": "stage_index", "op": "==", "value": 5 },
+        { "fact": "weather_available", "op": "==", "value": true },
+        { "fact": "rain_48h_mm", "op": ">=", "value": 5.0 }
+      ],
+      "title_en": "Rain Warning — Protect Mature Crop / Delay Combine",
+      "title_ur": "بارش کا الرٹ — کٹائی محفوظ ونڈو پر کریں",
+      "advice_en": "{rain_48h_mm} mm rain forecast within 48h while wheat is mature. Harvest immediately before rain if kernels are <14% moisture, or wait until dry window ({best_harvest_day}) to prevent shattering/mold.",
+      "advice_ur": "فصل پک کر تیار ہے اور 48 گھنٹوں میں {rain_48h_mm}mm بارش متوقع ہے۔ اگر دانہ خشک (<14% نمی) ہے تو بارش سے پہلے کٹائی مکمل کریں یا خشک دن ({best_harvest_day}) کا انتظار کریں۔",
+      "citation": "AARI Faisalabad Pre-Harvest Shattering & Grain Moisture Guidance",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "HARV_T2_READY",
+      "domain": "harvest",
+      "precedence_tier": 2,
+      "priority": 80,
+      "action_code": "HARVEST_READY",
+      "severity": "high",
+      "conditions": [
+        { "fact": "stage_index", "op": "==", "value": 5 }
+      ],
+      "title_en": "Ready for Combine Harvest",
+      "title_ur": "فصل کٹائی کے لیے تیار ہے",
+      "advice_en": "Golden maturity reached. Confirm hard kernel (<12-14% moisture) and schedule combine harvesting during dry window ({best_harvest_day}) to prevent pre-harvest shattering.",
+      "advice_ur": "سنہری پکائی مکمل ہو گئی ہے۔ دانے کی سختی (<12-14% نمی) چیک کر کے خشک موسم ({best_harvest_day}) میں کمبائن کٹائی کروائیں۔",
+      "citation": "AARI Faisalabad Wheat Harvest Protocol",
+      "confidence": "sourced"
+    },
+    {
+      "rule_id": "HARV_T4_IN_PROGRESS",
+      "domain": "harvest",
+      "precedence_tier": 4,
+      "priority": 10,
+      "action_code": "GROWING",
+      "severity": "low",
+      "conditions": [],
+      "title_en": "Harvest Window Ahead",
+      "title_ur": "کٹائی کا مرحلہ ابھی دور ہے",
+      "advice_en": "Estimated {days_to_harvest} days remaining to projected maturity ({variety_name}, ~{maturity_days}d cycle).",
+      "advice_ur": "متوقع کٹائی میں تقریباً {days_to_harvest} دن باقی ہیں ({variety_name})۔",
+      "citation": "Cultivar Maturity Profile",
+      "confidence": "sourced"
+    }
+  ]
+}

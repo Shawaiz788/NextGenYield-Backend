@@ -6,15 +6,19 @@ import os
 import logging
 
 from app.config import settings
-from app.database import engine, Base
+from app.database import engine, Base, run_idempotent_schema_migrations
 from app.core.seed_data import seed
 from app.routers import auth, fields, crop_cycles, observations, advisory, machinery, employees, community, marketplace
 
 logger = logging.getLogger("NextGenYield:Backend")
 
 def init_db():
-    """Ensure database schema tables are created and seeded with reference data."""
+    """Ensure database schema tables are created, migrated, and seeded with reference data."""
     Base.metadata.create_all(bind=engine)
+    try:
+        run_idempotent_schema_migrations(engine)
+    except Exception as e:
+        logger.warning(f"Database startup migration notice: {e}")
     try:
         seed()
     except Exception as e:

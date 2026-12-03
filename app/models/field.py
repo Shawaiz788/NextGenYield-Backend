@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Numeric, DateTime, ForeignKey, JSON
+from sqlalchemy import Column, String, Numeric, DateTime, ForeignKey, JSON, Boolean, Integer
 from datetime import datetime
 from app.database import Base
 
@@ -16,5 +16,11 @@ class Field(Base):
     center_latitude = Column(Numeric(9, 6), nullable=False)
     center_longitude = Column(Numeric(9, 6), nullable=False)
     current_cycle_id = Column(String(50), ForeignKey("crop_cycles.cycle_id", ondelete="SET NULL", use_alter=True, name="fk_fields_current_cycle"), nullable=True)
+    # Agronomic soil & water properties (Table 4.11)
+    soil_texture = Column(String(25), nullable=True, default="Clay Loam")
+    soil_fertility = Column(String(15), nullable=True, default="medium")
+    is_saline = Column(Boolean, nullable=False, default=False)
+    water_source = Column(String(30), nullable=True, default="canal")
+    warabandi_weekday = Column(Integer, nullable=True)  # 0=Mon .. 6=Sun
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 

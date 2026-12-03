@@ -4,7 +4,7 @@ Pydantic v2 schemas for deterministic advisory rules and peer farmer showcase be
 """
 from pydantic import BaseModel, Field, ConfigDict, model_validator
 from typing import Optional, List, Dict, Any, Union
-from datetime import date
+from datetime import date, datetime
 
 class ShowcaseCreateRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -92,3 +92,89 @@ class AdvisoryRuleResponse(BaseModel):
             except Exception:
                 pass
         return data
+
+
+class WeatherOverrideInput(BaseModel):
+    """Optional What-If Simulator weather overrides."""
+    simulate_weather_unavailable: bool = False
+    temperature_c: Optional[float] = Field(None, ge=-10, le=55)
+    temp_max_c: Optional[float] = Field(None, ge=-5, le=55)
+    temp_min_c: Optional[float] = Field(None, ge=-15, le=45)
+    humidity_pct: Optional[float] = Field(None, ge=5, le=100)
+    wind_speed_kmh: Optional[float] = Field(None, ge=0, le=120)
+    wind_gust_kmh: Optional[float] = Field(None, ge=0, le=160)
+    rain_24h_mm: Optional[float] = Field(None, ge=0, le=300)
+    rain_48h_mm: Optional[float] = Field(None, ge=0, le=400)
+    rain_72h_mm: Optional[float] = Field(None, ge=0, le=500)
+    et0_mm: Optional[float] = Field(None, ge=0.5, le=15)
+    rust_wet_hours_48h: Optional[int] = Field(None, ge=0, le=48)
+    forecast_days: Optional[List[Dict[str, Any]]] = None
+    past_days: Optional[List[Dict[str, Any]]] = None
+
+
+class DecisionEvaluateRequest(BaseModel):
+    """Stateless What-If Scenario Simulator request (never persists logs to DB)."""
+    as_of_date: Optional[date] = None
+    sowing_date: Optional[date] = None
+    stage_index: Optional[int] = Field(None, ge=0, le=5)
+    das: Optional[int] = Field(None, ge=0, le=180)
+    wheat_variety: str = Field("Akbar-2019", max_length=50)
+    soil_texture: str = Field("Clay Loam", max_length=25)
+    soil_fertility: str = Field("medium", max_length=15)
+    is_saline: bool = False
+    fertilizer_type: Optional[str] = Field("dap_urea", max_length=30)
+    fertilizer_company: Optional[str] = Field("FFC", max_length=60)
+    sowing_method: str = Field("Drill Sowing", max_length=30)
+    area_acres: float = Field(5.0, gt=0, le=5000)
+    water_source: Optional[str] = Field("canal", max_length=30)
+    warabandi_weekday: Optional[int] = Field(None, ge=0, le=6)
+    applied_splits: Optional[List[int]] = None
+    observed_aphids_per_tiller: Optional[int] = Field(None, ge=0, le=500)
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    weather_override: Optional[WeatherOverrideInput] = None
+
+
+class AgronomicDecisionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ruleset_version: str
+    as_of_date: str
+    effective_stage_index: int
+    effective_stage_name_en: str
+    effective_stage_name_ur: str
+    stage_fusion: Dict[str, Any]
+    weather_source: str
+    weather_windows_available: bool
+    degraded_notice_en: Optional[str] = None
+    degraded_notice_ur: Optional[str] = None
+    input_context: Dict[str, Any]
+    computed_indices: Dict[str, Any]
+    irrigation: Dict[str, Any]
+    fertilizer: Dict[str, Any]
+    protection: Dict[str, Any]
+    harvest: Dict[str, Any]
+    fertilizer_plan: Dict[str, Any]
+    decision_trace: List[Dict[str, Any]]
+    audio_script_en: str
+    audio_script_ur: str
+    input_hash: str
+    output_hash: str
+    computed_at: str
+
+
+class DecisionLogSummaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    log_id: str
+    field_id: str
+    cycle_id: Optional[str] = None
+    ruleset_version: str
+    as_of_date: date
+    effective_stage_index: int
+    stage_source: str
+    weather_source: str
+    input_hash: str
+    output_hash: str
+    decision_summary: Dict[str, Any]
+    created_at: datetime

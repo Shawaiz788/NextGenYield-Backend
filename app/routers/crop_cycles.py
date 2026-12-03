@@ -16,6 +16,7 @@ from app.schemas.crop_cycle import (
     IrrigationScheduleResponse,
 )
 from app.services.agronomic_engine import generate_default_schedules
+from app.services.ruleset_loader import load_ruleset, normalize_fertilizer_type, normalize_variety
 from app.core.dependencies import get_current_user
 
 router = APIRouter(prefix="/crop-cycles", tags=["Crop Cycles & Management"])
@@ -46,7 +47,23 @@ def start_crop_cycle(
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permission to start crop cycle denied")
 
     cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
-    target_harvest = req.target_harvest_date or (req.sowing_date + timedelta(days=140))
+    rs = load_ruleset()
+    variety_key = normalize_variety(req.wheat_variety)
+    maturity_days = int(rs["variety_profiles"][variety_key]["maturity_days"])
+    target_harvest = req.target_harvest_date or (req.sowing_date + timedelta(days=maturity_days))
+    fert_type_norm = normalize_fertilizer_type(req.fertilizer_type, req.fertilizer_company)
+
+    # Persist optional soil & water profile updates onto real Field columns (Table 4.11)
+    if req.soil_texture is not None:
+        field.soil_texture = req.soil_texture
+    if req.soil_fertility is not None:
+        field.soil_fertility = req.soil_fertility
+    if req.is_saline is not None:
+        field.is_saline = bool(req.is_saline)
+    if req.water_source is not None:
+        field.water_source = req.water_source
+    if req.warabandi_weekday is not None:
+        field.warabandi_weekday = req.warabandi_weekday
 
     new_cycle = CropCycle(
         cycle_id=cycle_id,
@@ -54,6 +71,7 @@ def start_crop_cycle(
         wheat_variety=req.wheat_variety,
         seed_company=req.seed_company,
         fertilizer_company=req.fertilizer_company,
+        fertilizer_type=fert_type_norm,
         sowing_method=req.sowing_method,
         sowing_date=req.sowing_date,
         target_harvest_date=target_harvest,
@@ -63,7 +81,19 @@ def start_crop_cycle(
 
     field.current_cycle_id = cycle_id
 
-    fert_list, irrig_list = generate_default_schedules(cycle_id, req.sowing_date)
+    fert_list, irrig_list = generate_default_schedules(
+        cycle_id,
+        req.sowing_date,
+        soil_texture=field.soil_texture or "Clay Loam",
+        soil_fertility=field.soil_fertility or "medium",
+        is_saline=bool(field.is_saline),
+        wheat_variety=req.wheat_variety,
+        fertilizer_company=req.fertilizer_company,
+        fertilizer_type=fert_type_norm,
+        sowing_method=req.sowing_method,
+        water_source=field.water_source or "Canal Water / Tube Well",
+        area_acres=float(field.area_acres or 1.0),
+    )
     for fert in fert_list:
         db.add(fert)
     for irrig in irrig_list:
@@ -78,6 +108,7 @@ def start_crop_cycle(
         wheat_variety=new_cycle.wheat_variety,
         seed_company=new_cycle.seed_company,
         fertilizer_company=new_cycle.fertilizer_company,
+        fertilizer_type=new_cycle.fertilizer_type,
         sowing_method=new_cycle.sowing_method,
         sowing_date=new_cycle.sowing_date,
         target_harvest_date=new_cycle.target_harvest_date,
@@ -158,6 +189,7 @@ def get_active_crop_cycle_for_field(
         wheat_variety=cycle.wheat_variety,
         seed_company=cycle.seed_company,
         fertilizer_company=cycle.fertilizer_company,
+        fertilizer_type=cycle.fertilizer_type,
         sowing_method=cycle.sowing_method,
         sowing_date=cycle.sowing_date,
         target_harvest_date=cycle.target_harvest_date,
@@ -201,6 +233,7 @@ def get_cycle_details(
         wheat_variety=cycle.wheat_variety,
         seed_company=cycle.seed_company,
         fertilizer_company=cycle.fertilizer_company,
+        fertilizer_type=cycle.fertilizer_type,
         sowing_method=cycle.sowing_method,
         sowing_date=cycle.sowing_date,
         target_harvest_date=cycle.target_harvest_date,
@@ -239,6 +272,7 @@ def mark_irrigation_completed(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Irrigation record not found")
 
     item.is_completed = True
+    item.completed_at = datetime.utcnow()
     db.commit()
     db.refresh(item)
     return item
