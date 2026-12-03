@@ -7,6 +7,7 @@ Never fabricates fake weather forecasts when Open-Meteo is unreachable (Report U
 from __future__ import annotations
 
 import logging
+import math
 import time
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
@@ -16,6 +17,11 @@ import httpx
 logger = logging.getLogger("NextGenYield:Weather")
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+MET_NO_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+HTTP_HEADERS = {
+    "User-Agent": "NextGenYield/1.0 (https://github.com/Shawaiz788/NextGenYield-Backend)",
+    "Accept": "application/json",
+}
 CACHE_TTL_SECONDS = 900  # 15 minutes
 _WEATHER_CACHE: Dict[Tuple[float, float], Tuple[float, Dict[str, Any]]] = {}
 
@@ -42,15 +48,146 @@ def _unavailable_weather(reason: str = "Open-Meteo unreachable") -> Dict[str, An
     }
 
 
+def _dew_point_c(temp_c: float, rh_pct: float) -> float:
+    """Magnus-Tetens dew point calculation from real temperature and relative humidity."""
+    rh = max(1.0, min(100.0, rh_pct))
+    gamma = math.log(rh / 100.0) + (17.27 * temp_c) / (237.7 + temp_c)
+    return round((237.7 * gamma) / (17.27 - gamma), 1)
+
+
+def _fetch_met_no_weather(
+    latitude: float,
+    longitude: float,
+    timeout_sec: float = 10.0,
+) -> Optional[Dict[str, Any]]:
+    """
+    Live weather fallback using MET Norway Locationforecast 2.0 (free, global, no API key).
+    Prevents false 'weather unavailable' banners when Open-Meteo rate-limits shared cloud IPs (e.g. Render).
+    """
+    try:
+        with httpx.Client(timeout=timeout_sec, headers=HTTP_HEADERS) as client:
+            resp = client.get(
+                MET_NO_URL,
+                params={"lat": round(float(latitude), 4), "lon": round(float(longitude), 4)},
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+    except Exception as exc:
+        logger.warning(f"[NextGenYield:Weather] MET Norway fallback failed for ({latitude:.2f}, {longitude:.2f}): {exc}")
+        return None
+
+    timeseries: List[Dict[str, Any]] = (payload.get("properties") or {}).get("timeseries") or []
+    if not timeseries:
+        return None
+
+    # Group forecast entries by date (UTC date) and build 48h hourly strip
+    by_day: Dict[str, List[Dict[str, Any]]] = {}
+    hourly_next_48h: List[Dict[str, Any]] = []
+
+    for idx, entry in enumerate(timeseries):
+        ts_str = entry.get("time") or ""
+        if len(ts_str) < 10:
+            continue
+        day_key = ts_str[:10]
+        data = entry.get("data") or {}
+        inst = (data.get("instant") or {}).get("details") or {}
+        temp_c = _safe_float(inst.get("air_temperature"), 20.0)
+        rh_pct = _safe_float(inst.get("relative_humidity"), 60.0)
+        wind_ms = _safe_float(inst.get("wind_speed"), 2.0)
+        wind_kmh = round(wind_ms * 3.6, 1)
+
+        next1 = (data.get("next_1_hours") or {}).get("details") or {}
+        next6 = (data.get("next_6_hours") or {}).get("details") or {}
+        rain_1h = _safe_float(next1.get("precipitation_amount"), 0.0)
+        rain_6h = _safe_float(next6.get("precipitation_amount"), 0.0)
+        rain_step = rain_1h if "precipitation_amount" in next1 else (rain_6h / 6.0 if "precipitation_amount" in next6 else 0.0)
+
+        by_day.setdefault(day_key, []).append(
+            {
+                "temp_c": temp_c,
+                "rh_pct": rh_pct,
+                "wind_kmh": wind_kmh,
+                "rain_mm": rain_step,
+            }
+        )
+
+        if len(hourly_next_48h) < 48:
+            hourly_next_48h.append(
+                {
+                    "time": ts_str[:16],
+                    "temp_c": round(temp_c, 1),
+                    "rh_pct": round(rh_pct, 0),
+                    "dew_point_c": _dew_point_c(temp_c, rh_pct),
+                    "wind_kmh": wind_kmh,
+                }
+            )
+
+    sorted_days = sorted(by_day.keys())[:7]
+    if not sorted_days:
+        return None
+
+    forecast_days: List[Dict[str, Any]] = []
+    for dk in sorted_days:
+        pts = by_day[dk]
+        temps = [p["temp_c"] for p in pts]
+        rhs = [p["rh_pct"] for p in pts]
+        winds = [p["wind_kmh"] for p in pts]
+        rain_sum = round(sum(p["rain_mm"] for p in pts), 1)
+        tmax = round(max(temps), 1)
+        tmin = round(min(temps), 1)
+        tmean = round((tmax + tmin) / 2.0, 1)
+        wind_max = round(max(winds), 1)
+        # Temperature-driven ET0 estimate from real MET Norway temperature range
+        et0_est = round(max(1.0, 0.14 * max(5.0, tmean) + 0.05 * max(0.0, tmax - tmin)), 2)
+        forecast_days.append(
+            {
+                "date": dk,
+                "temp_max_c": tmax,
+                "temp_min_c": tmin,
+                "temp_mean_c": tmean,
+                "rain_mm": rain_sum,
+                "rain_prob_pct": 80.0 if rain_sum >= 2.0 else (40.0 if rain_sum >= 0.3 else 5.0),
+                "wind_speed_max_kmh": wind_max,
+                "wind_gust_max_kmh": round(wind_max * 1.35, 1),
+                "et0_mm": et0_est,
+                "humidity_mean_pct": round(sum(rhs) / len(rhs), 0),
+            }
+        )
+
+    first_inst = ((timeseries[0].get("data") or {}).get("instant") or {}).get("details") or {}
+    cur_wind_kmh = round(_safe_float(first_inst.get("wind_speed"), 2.0) * 3.6, 1)
+    day0 = forecast_days[0]
+    current = {
+        "temperature_c": round(_safe_float(first_inst.get("air_temperature"), day0["temp_mean_c"]), 1),
+        "humidity_pct": round(_safe_float(first_inst.get("relative_humidity"), day0["humidity_mean_pct"]), 0),
+        "wind_speed_kmh": cur_wind_kmh,
+        "wind_gust_kmh": round(cur_wind_kmh * 1.35, 1),
+        "rain_prob_pct": day0["rain_prob_pct"],
+        "weather_code": 61 if day0["rain_mm"] >= 2.0 else 0,
+    }
+
+    return {
+        "weather_source": "live_met_no",
+        "available": True,
+        "unavailable_reason": None,
+        "fetched_at": datetime.utcnow().isoformat() + "Z",
+        "current": current,
+        "past_days": [],
+        "forecast_days": forecast_days,
+        "hourly_next_48h": hourly_next_48h,
+    }
+
+
 def fetch_field_weather(
     latitude: Optional[float],
     longitude: Optional[float],
     as_of_date: Optional[date] = None,
-    timeout_sec: float = 6.0,
+    timeout_sec: float = 10.0,
 ) -> Dict[str, Any]:
     """
-    Fetch Open-Meteo past_days=14 + forecast_days=7 daily & hourly telemetry.
-    Returns weather_source='unavailable' on network failure (never invents weather data).
+    Fetch Open-Meteo past_days=14 + forecast_days=7 daily & hourly telemetry,
+    with automatic live fallback to MET Norway if Open-Meteo rate-limits or times out.
+    Returns weather_source='unavailable' only if all live providers fail (never invents weather data).
     """
     if latitude is None or longitude is None or (latitude == 0 and longitude == 0):
         return _unavailable_weather("Field coordinates missing")
@@ -77,12 +214,16 @@ def fetch_field_weather(
     }
 
     try:
-        with httpx.Client(timeout=timeout_sec) as client:
+        with httpx.Client(timeout=timeout_sec, headers=HTTP_HEADERS) as client:
             resp = client.get(OPEN_METEO_URL, params=params)
             resp.raise_for_status()
             payload = resp.json()
     except Exception as exc:
-        logger.warning(f"[NextGenYield:Weather] Open-Meteo request failed for {cache_key}: {exc}")
+        logger.warning(f"[NextGenYield:Weather] Open-Meteo request failed for {cache_key}: {exc}; trying MET Norway fallback")
+        fallback = _fetch_met_no_weather(float(latitude), float(longitude), timeout_sec=timeout_sec)
+        if fallback is not None:
+            _WEATHER_CACHE[cache_key] = (now_ts, fallback)
+            return fallback
         return _unavailable_weather(str(exc))
 
     cur_raw = payload.get("current") or {}

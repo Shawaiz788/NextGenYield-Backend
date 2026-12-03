@@ -544,12 +544,10 @@ def evaluate_agronomic_decision(
     degraded_notice_ur = None
     if not ci["weather_available"]:
         degraded_notice_en = (
-            "Live weather forecast is currently unavailable. Showing deterministic GDD/DAS baseline rules only; "
-            "7-day weather windows are disabled until connectivity returns."
+            "Live weather couldn't be loaded right now. Showing standard advice for your crop stage."
         )
         degraded_notice_ur = (
-            "موسمی پیشگوئی دستیاب نہیں۔ فی الحال صرف GDD/بوائی کے دنوں کے بنیادی اصول دکھائے جا رہے ہیں؛ "
-            "7 روزہ موسمی ونڈو عارضی طور پر بند ہے۔"
+            "ابھی تازہ موسم دستیاب نہیں۔ فی الحال آپ کی فصل کے مرحلے کے مطابق عام مشورہ دکھایا جا رہا ہے۔"
         )
 
     audio_script_en = (
