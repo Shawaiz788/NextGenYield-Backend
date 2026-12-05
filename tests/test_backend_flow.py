@@ -815,12 +815,21 @@ def test_public_user_profile_and_disconnect_flow(auth_headers):
     assert peer_prof.status_code == 200
     assert peer_prof.json()["connection_status"] == "none"
 
-    # 5. Connect with peer farmer
+    # 5. Send connection request -> status should be 'pending_sent' (NOT auto-accepted)
     conn_resp = client.post(f"/api/v1/community/farmers/{peer_user_id}/connect", headers=auth_headers)
     assert conn_resp.status_code == 200
-    assert conn_resp.json()["status"] == "accepted"
+    assert conn_resp.json()["status"] == "pending_sent"
 
-    # 6. View peer profile after connecting -> connection_status should be 'accepted'
+    # 5b. Peer sees incoming request in /community/requests and accepts it
+    reqs_resp = client.get("/api/v1/community/requests", headers=peer_headers)
+    assert reqs_resp.status_code == 200
+    assert any(r["user_id"] == my_user_id and r["status"] == "pending_received" for r in reqs_resp.json())
+
+    acc_conn_resp = client.post(f"/api/v1/community/farmers/{my_user_id}/accept", headers=peer_headers)
+    assert acc_conn_resp.status_code == 200
+    assert acc_conn_resp.json()["status"] == "accepted"
+
+    # 6. View peer profile after peer accepts -> connection_status should be 'accepted'
     peer_prof2 = client.get(f"/api/v1/community/users/{peer_user_id}/profile", headers=auth_headers)
     assert peer_prof2.status_code == 200
     assert peer_prof2.json()["connection_status"] == "accepted"

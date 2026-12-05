@@ -246,8 +246,13 @@ def discover_farmers(
 
     conn_map = {}
     for c in connections:
-        other_id = c.target_id if c.requester_id == current_user.user_id else c.requester_id
-        conn_map[other_id] = (c.connection_id, c.status)
+        if c.requester_id == current_user.user_id:
+            other_id = c.target_id
+            effective_status = "pending_sent" if c.status == "pending" else c.status
+        else:
+            other_id = c.requester_id
+            effective_status = "pending_received" if c.status == "pending" else c.status
+        conn_map[other_id] = (c.connection_id, effective_status)
 
     items = []
     for u in users:
@@ -270,33 +275,113 @@ def discover_farmers(
         limit=limit
     )
 
+@router.get("/requests", response_model=List[UserConnectionResponse])
+def list_incoming_connection_requests(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """List pending incoming friend/connection requests addressed to the current user."""
+    pending_conns = (
+        db.query(UserConnection)
+        .filter(
+            UserConnection.target_id == current_user.user_id,
+            UserConnection.status == "pending",
+        )
+        .order_by(UserConnection.created_at.desc())
+        .all()
+    )
+    results = []
+    for c in pending_conns:
+        requester = db.query(User).filter(User.user_id == c.requester_id).first()
+        if requester:
+            results.append(
+                UserConnectionResponse(
+                    connection_id=c.connection_id,
+                    user_id=requester.user_id,
+                    full_name=requester.full_name,
+                    district=requester.district or "Punjab",
+                    role=requester.role or "farmer",
+                    status="pending_received",
+                    created_at=c.created_at,
+                )
+            )
+    return results
+
+
 @router.post("/farmers/{target_user_id}/connect")
 def connect_with_farmer(
     target_user_id: str,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Add or connect with another farmer."""
+    """Send a consent-based connection request (status='pending'). Auto-accepts if the other user already requested us."""
     if target_user_id == current_user.user_id:
         raise HTTPException(status_code=400, detail="Cannot connect with yourself.")
-    
+
     existing = db.query(UserConnection).filter(
         ((UserConnection.requester_id == current_user.user_id) & (UserConnection.target_id == target_user_id)) |
         ((UserConnection.requester_id == target_user_id) & (UserConnection.target_id == current_user.user_id))
     ).first()
 
     if existing:
-        return {"status": existing.status, "connection_id": existing.connection_id}
+        if existing.status == "pending" and existing.target_id == current_user.user_id:
+            existing.status = "accepted"
+            db.commit()
+            return {"status": "accepted", "connection_id": existing.connection_id}
+        effective = (
+            "pending_sent"
+            if existing.status == "pending" and existing.requester_id == current_user.user_id
+            else existing.status
+        )
+        return {"status": effective, "connection_id": existing.connection_id}
 
     conn = UserConnection(
         connection_id=f"conn_{uuid.uuid4().hex[:8]}",
         requester_id=current_user.user_id,
         target_id=target_user_id,
-        status="accepted"
+        status="pending"
     )
     db.add(conn)
     db.commit()
+    return {"status": "pending_sent", "connection_id": conn.connection_id}
+
+
+@router.post("/farmers/{requester_user_id}/accept")
+def accept_connection_request(
+    requester_user_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Accept an incoming pending connection request."""
+    conn = db.query(UserConnection).filter(
+        UserConnection.requester_id == requester_user_id,
+        UserConnection.target_id == current_user.user_id,
+        UserConnection.status == "pending",
+    ).first()
+    if not conn:
+        raise HTTPException(status_code=404, detail="Pending connection request not found.")
+    conn.status = "accepted"
+    db.commit()
     return {"status": "accepted", "connection_id": conn.connection_id}
+
+
+@router.post("/farmers/{requester_user_id}/reject")
+def reject_connection_request(
+    requester_user_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Decline an incoming pending connection request."""
+    conn = db.query(UserConnection).filter(
+        UserConnection.requester_id == requester_user_id,
+        UserConnection.target_id == current_user.user_id,
+        UserConnection.status == "pending",
+    ).first()
+    if not conn:
+        raise HTTPException(status_code=404, detail="Pending connection request not found.")
+    db.delete(conn)
+    db.commit()
+    return {"status": "none"}
 
 @router.delete("/farmers/{target_user_id}/disconnect")
 def disconnect_with_farmer(
@@ -333,7 +418,12 @@ def get_user_public_profile(
             ((UserConnection.requester_id == current_user.user_id) & (UserConnection.target_id == user_id)) |
             ((UserConnection.requester_id == user_id) & (UserConnection.target_id == current_user.user_id))
         ).first()
-        conn_status = conn.status if conn else "none"
+        if not conn:
+            conn_status = "none"
+        elif conn.status == "pending":
+            conn_status = "pending_sent" if conn.requester_id == current_user.user_id else "pending_received"
+        else:
+            conn_status = conn.status
         conn_id = conn.connection_id if conn else None
 
     # Aggregate real fields and acreage
