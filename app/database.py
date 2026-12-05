@@ -38,6 +38,9 @@ def run_idempotent_schema_migrations(target_engine=engine) -> None:
         ("fields", "warabandi_weekday", "INTEGER"),
         ("crop_cycles", "fertilizer_type", "VARCHAR(30) DEFAULT 'dap_urea'"),
         ("irrigation_schedules", "completed_at", "TIMESTAMP"),
+        ("farm_employees", "invitation_message", "TEXT"),
+        ("farm_employees", "invited_at", "TIMESTAMP"),
+        ("farm_employees", "responded_at", "TIMESTAMP"),
     ]
 
     with target_engine.begin() as conn:

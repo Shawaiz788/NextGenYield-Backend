@@ -126,10 +126,12 @@ def get_user_fields(
     owned_fields = db.query(Field).filter(Field.user_id == current_user.user_id).all()
     field_dict = {f.field_id: f for f in owned_fields}
 
-    # Check if current user is delegated any fields as an employee
+    # Check if current user is delegated any fields as an ACCEPTED (active) employee
+    from app.routers.employees import phone_variants
     emp_records = db.query(FarmEmployee).filter(
         (FarmEmployee.employee_user_id == current_user.user_id) |
-        (FarmEmployee.employee_phone == current_user.phone_number)
+        (FarmEmployee.employee_phone.in_(phone_variants(current_user.phone_number))),
+        FarmEmployee.status == "active",
     ).all()
 
     for emp in emp_records:
@@ -146,11 +148,15 @@ def get_user_fields(
                         field_dict[f.field_id] = f
 
     result = []
+    owner_cache = {current_user.user_id: current_user}
     for f in field_dict.values():
         ef = enrich_field_with_cycle(f, db)
-        ef.owner_id = current_user.user_id
-        ef.owner_name = current_user.full_name
-        ef.owner_district = current_user.district
+        if f.user_id not in owner_cache:
+            owner_cache[f.user_id] = db.query(User).filter(User.user_id == f.user_id).first()
+        owner_obj = owner_cache[f.user_id]
+        ef.owner_id = f.user_id
+        ef.owner_name = owner_obj.full_name if owner_obj else current_user.full_name
+        ef.owner_district = owner_obj.district if owner_obj else current_user.district
         ef.is_mine = True
         result.append(ef)
 
@@ -252,11 +258,13 @@ def get_field_details(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Field not found")
     
     if field.user_id != current_user.user_id:
-        # Check if delegated to employee
+        # Check if delegated to an accepted (active) employee
+        from app.routers.employees import phone_variants
         emp = db.query(FarmEmployee).filter(
             ((FarmEmployee.employee_user_id == current_user.user_id) |
-             (FarmEmployee.employee_phone == current_user.phone_number)),
-            FarmEmployee.owner_id == field.user_id
+             (FarmEmployee.employee_phone.in_(phone_variants(current_user.phone_number)))),
+            FarmEmployee.owner_id == field.user_id,
+            FarmEmployee.status == "active",
         ).first()
         if not emp:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")

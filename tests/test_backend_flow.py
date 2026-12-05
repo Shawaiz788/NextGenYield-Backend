@@ -559,42 +559,122 @@ def test_machinery_rental_and_booking_flow(auth_headers):
 
 
 def test_farm_employee_delegation_flow(auth_headers, active_field_and_cycle):
-    """Verify owner adding employee, delegating fields, and employee field query."""
+    """Verify full manager <-> employee invitation lifecycle: lookup, invite, reject, resend, accept, access enforcement, and leave."""
     field_id = active_field_and_cycle["field_id"]
 
-    # 1. Add employee
+    # 0. Register & login a dedicated employee account
+    emp_phone = "03008765432"
+    client.post("/api/v1/auth/register", json={
+        "full_name": "Bashir Ahmad",
+        "phone_number": emp_phone,
+        "password": "emp_password_123",
+        "role": "farmer",
+        "district": "Faisalabad",
+        "language_pref": "ur",
+    })
+    emp_login = client.post("/api/v1/auth/login", json={
+        "phone_number": emp_phone,
+        "password": "emp_password_123",
+    })
+    assert emp_login.status_code == 200
+    emp_headers = {"Authorization": f"Bearer {emp_login.json()['access_token']}"}
+
+    # Clean up any stale records for this employee from prior runs
+    existing_list = client.get("/api/v1/employees/", headers=auth_headers).json()
+    for e in existing_list:
+        if e["employee_phone"] == emp_phone:
+            client.delete(f"/api/v1/employees/{e['employee_record_id']}", headers=auth_headers)
+
+    # 1. Manager looks up employee by phone
+    lookup_resp = client.get(f"/api/v1/employees/lookup?phone={emp_phone}", headers=auth_headers)
+    assert lookup_resp.status_code == 200
+    lookup_data = lookup_resp.json()
+    assert lookup_data["found"] is True
+    assert lookup_data["full_name"] == "Bashir Ahmad"
+    assert lookup_data["is_self"] is False
+
+    # 2. Manager sends invitation (must start as 'invited', NOT 'active')
     emp_payload = {
         "employee_name": "Bashir Ahmad",
-        "employee_phone": "03008765432",
+        "employee_phone": emp_phone,
         "role": "farmhand",
         "access_all_fields": False,
-        "assigned_field_ids": [field_id]
+        "assigned_field_ids": [field_id],
+        "invitation_message": "Please monitor Plot 1 during Rabi season.",
     }
     emp_resp = client.post("/api/v1/employees/", json=emp_payload, headers=auth_headers)
     assert emp_resp.status_code == 201
     emp_data = emp_resp.json()
     emp_id = emp_data["employee_record_id"]
     assert emp_id.startswith("emp_")
+    assert emp_data["status"] == "invited"
+    assert emp_data["invitation_message"] == "Please monitor Plot 1 during Rabi season."
     assert len(emp_data["assigned_fields"]) == 1
     assert emp_data["assigned_fields"][0]["field_id"] == field_id
 
-    # 2. List employees
+    # Duplicate pending invite should return 409 Conflict
+    dup_resp = client.post("/api/v1/employees/", json=emp_payload, headers=auth_headers)
+    assert dup_resp.status_code == 409
+
+    # 3. Before acceptance, employee MUST NOT have access to manager's field
+    pre_assigned = client.get("/api/v1/employees/assigned-to-me", headers=emp_headers)
+    assert pre_assigned.status_code == 200
+    assert not any(f["field_id"] == field_id for f in pre_assigned.json())
+
+    pre_field_detail = client.get(f"/api/v1/fields/{field_id}", headers=emp_headers)
+    assert pre_field_detail.status_code == 403
+
+    # 4. Employee sees incoming pending invitation
+    inv_resp = client.get("/api/v1/employees/invitations", headers=emp_headers)
+    assert inv_resp.status_code == 200
+    invs = inv_resp.json()
+    matching_inv = next((i for i in invs if i["employee_record_id"] == emp_id), None)
+    assert matching_inv is not None
+    assert matching_inv["status"] == "invited"
+    assert matching_inv["owner_name"] is not None
+
+    # 5. Employee rejects invitation -> status becomes 'rejected', still no field access
+    rej_resp = client.post(f"/api/v1/employees/invitations/{emp_id}/reject", headers=emp_headers)
+    assert rej_resp.status_code == 200
+    assert rej_resp.json()["status"] == "rejected"
+    assert rej_resp.json()["responded_at"] is not None
+    assert client.get(f"/api/v1/fields/{field_id}", headers=emp_headers).status_code == 403
+
+    # 6. Manager resends invitation -> status returns to 'invited'
+    resend_resp = client.post(f"/api/v1/employees/{emp_id}/resend", headers=auth_headers)
+    assert resend_resp.status_code == 200
+    assert resend_resp.json()["status"] == "invited"
+
+    # 7. Employee accepts invitation -> status becomes 'active', field access is now granted
+    acc_resp = client.post(f"/api/v1/employees/invitations/{emp_id}/accept", headers=emp_headers)
+    assert acc_resp.status_code == 200
+    assert acc_resp.json()["status"] == "active"
+    assert acc_resp.json()["responded_at"] is not None
+
+    post_assigned = client.get("/api/v1/employees/assigned-to-me", headers=emp_headers)
+    assert post_assigned.status_code == 200
+    assert any(f["field_id"] == field_id for f in post_assigned.json())
+
+    post_field_detail = client.get(f"/api/v1/fields/{field_id}", headers=emp_headers)
+    assert post_field_detail.status_code == 200
+
+    # 8. Manager lists employees and updates assigned fields
     list_resp = client.get("/api/v1/employees/", headers=auth_headers)
     assert list_resp.status_code == 200
-    assert any(e["employee_record_id"] == emp_id for e in list_resp.json())
+    assert any(e["employee_record_id"] == emp_id and e["status"] == "active" for e in list_resp.json())
 
-    # 3. Re-assign to all fields
     assign_resp = client.post(
         f"/api/v1/employees/{emp_id}/assign-fields",
         json={"field_ids": [], "access_all_fields": True},
-        headers=auth_headers
+        headers=auth_headers,
     )
     assert assign_resp.status_code == 200
     assert assign_resp.json()["access_all_fields"] is True
 
-    # 4. Delete employee
-    del_resp = client.delete(f"/api/v1/employees/{emp_id}", headers=auth_headers)
-    assert del_resp.status_code == 204
+    # 9. Employee voluntarily leaves farm team -> access immediately revoked
+    leave_resp = client.post(f"/api/v1/employees/invitations/{emp_id}/leave", headers=emp_headers)
+    assert leave_resp.status_code == 204
+    assert client.get(f"/api/v1/fields/{field_id}", headers=emp_headers).status_code == 403
 
 
 def test_community_posts_and_chat_flow(auth_headers):

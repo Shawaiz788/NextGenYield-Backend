@@ -31,11 +31,12 @@ router = APIRouter(prefix="/advisory", tags=["Agronomic Advisory & Rules"])
 def _verify_field_read_access(field: Field, current_user: User, db: Session) -> None:
     if field.user_id == current_user.user_id:
         return
+    from app.routers.employees import phone_variants
     emp = db.query(FarmEmployee).filter(
         ((FarmEmployee.employee_user_id == current_user.user_id) |
-         (FarmEmployee.employee_phone == current_user.phone_number)),
+         (FarmEmployee.employee_phone.in_(phone_variants(current_user.phone_number)))),
         FarmEmployee.owner_id == field.user_id,
-        FarmEmployee.is_active == True,
+        FarmEmployee.status == "active",
     ).first()
     if not emp:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this field")

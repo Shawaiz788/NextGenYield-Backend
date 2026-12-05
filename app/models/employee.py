@@ -11,8 +11,11 @@ class FarmEmployee(Base):
     employee_name = Column(String(60), nullable=False)
     employee_phone = Column(String(20), nullable=False, index=True)
     role = Column(String(30), nullable=False, default="farmhand")  # farmhand, operator, agronomist, manager
-    status = Column(String(20), nullable=False, default="active")  # active, invited, suspended
+    status = Column(String(20), nullable=False, default="invited")  # invited, active, rejected, suspended
     access_all_fields = Column(Boolean, nullable=False, default=False)
+    invitation_message = Column(Text, nullable=True)
+    invited_at = Column(DateTime, nullable=True, default=datetime.utcnow)
+    responded_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 class FieldAssignment(Base):
