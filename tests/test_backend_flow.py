@@ -658,6 +658,14 @@ def test_farm_employee_delegation_flow(auth_headers, active_field_and_cycle):
     post_field_detail = client.get(f"/api/v1/fields/{field_id}", headers=emp_headers)
     assert post_field_detail.status_code == 200
 
+    # Verify accepted worker can read the field's active crop cycle and manager's observation history
+    worker_cycle_resp = client.get(f"/api/v1/crop-cycles/field/{field_id}/active", headers=emp_headers)
+    assert worker_cycle_resp.status_code == 200
+    worker_cycle_id = worker_cycle_resp.json()["cycle_id"]
+
+    worker_obs_resp = client.get(f"/api/v1/observations/cycle/{worker_cycle_id}", headers=emp_headers)
+    assert worker_obs_resp.status_code == 200
+
     # 8. Manager lists employees and updates assigned fields
     list_resp = client.get("/api/v1/employees/", headers=auth_headers)
     assert list_resp.status_code == 200

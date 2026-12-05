@@ -37,13 +37,24 @@ def start_crop_cycle(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Field not found")
 
     if field.user_id != current_user.user_id:
+        from app.routers.employees import phone_variants
         emp = db.query(FarmEmployee).filter(
             ((FarmEmployee.employee_user_id == current_user.user_id) |
-             (FarmEmployee.employee_phone == current_user.phone_number)),
+             (FarmEmployee.employee_phone.in_(phone_variants(current_user.phone_number)))),
             FarmEmployee.owner_id == field.user_id,
-            FarmEmployee.is_active == True
+            FarmEmployee.status == "active",
         ).first()
-        if not emp or not emp.can_edit_schedule:
+        can_edit = False
+        if emp:
+            if emp.access_all_fields and emp.role == "manager":
+                can_edit = True
+            else:
+                assignment = db.query(FieldAssignment).filter(
+                    FieldAssignment.employee_record_id == emp.employee_record_id,
+                    FieldAssignment.field_id == field.field_id,
+                ).first()
+                can_edit = bool(assignment and assignment.can_edit_schedule)
+        if not emp or not can_edit:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permission to start crop cycle denied")
 
     cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
@@ -137,11 +148,12 @@ def get_active_crop_cycle_for_field(
         )
 
     if field.user_id != current_user.user_id:
+        from app.routers.employees import phone_variants
         emp = db.query(FarmEmployee).filter(
             ((FarmEmployee.employee_user_id == current_user.user_id) |
-             (FarmEmployee.employee_phone == current_user.phone_number)),
+             (FarmEmployee.employee_phone.in_(phone_variants(current_user.phone_number)))),
             FarmEmployee.owner_id == field.user_id,
-            FarmEmployee.is_active == True
+            FarmEmployee.status == "active",
         ).first()
         if not emp:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
@@ -215,14 +227,22 @@ def get_cycle_details(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Associated field not found")
 
     if field.user_id != current_user.user_id:
+        from app.routers.employees import phone_variants
         emp = db.query(FarmEmployee).filter(
             ((FarmEmployee.employee_user_id == current_user.user_id) |
-             (FarmEmployee.employee_phone == current_user.phone_number)),
+             (FarmEmployee.employee_phone.in_(phone_variants(current_user.phone_number)))),
             FarmEmployee.owner_id == field.user_id,
-            FarmEmployee.is_active == True
+            FarmEmployee.status == "active",
         ).first()
         if not emp:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        if not emp.access_all_fields:
+            assignment = db.query(FieldAssignment).filter(
+                FieldAssignment.employee_record_id == emp.employee_record_id,
+                FieldAssignment.field_id == field.field_id,
+            ).first()
+            if not assignment:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Field not assigned to you")
 
     ferts = db.query(FertilizerSchedule).filter(FertilizerSchedule.cycle_id == cycle_id).order_by(FertilizerSchedule.split_number).all()
     irrigs = db.query(IrrigationSchedule).filter(IrrigationSchedule.cycle_id == cycle_id).order_by(IrrigationSchedule.target_das).all()
