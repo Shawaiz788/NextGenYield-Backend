@@ -42,17 +42,25 @@ async def create_field_observation(
         content_type=image.content_type or "image/jpeg"
     )
 
+    # Clamp numeric & string fields to match PostgreSQL column precision (Numeric(6,2), Numeric(5,2), Numeric(4,1))
+    safe_stage_index = max(0, min(5, int(stage_index)))
+    safe_stage_name = (stage_name or "unknown").strip()[:30]
+    safe_confidence = round(max(0.0, min(100.0, float(confidence))), 2)
+    safe_pitch = round(max(0.0, min(90.0, float(pitch_angle_deg))), 1)
+    safe_blur = round(max(0.0, min(9999.99, float(blur_score))), 2)
+    safe_das = max(0, min(365, int(das)))
+
     observation_id = f"obs_{uuid.uuid4().hex[:12]}"
     new_obs = FieldObservation(
         observation_id=observation_id,
         cycle_id=cycle_id,
         image_uri=image_uri,
-        stage_index=stage_index,
-        stage_name=stage_name,
-        confidence=confidence,
-        pitch_angle_deg=pitch_angle_deg,
-        blur_score=blur_score,
-        das=das,
+        stage_index=safe_stage_index,
+        stage_name=safe_stage_name,
+        confidence=safe_confidence,
+        pitch_angle_deg=safe_pitch,
+        blur_score=safe_blur,
+        das=safe_das,
     )
     db.add(new_obs)
     db.commit()
