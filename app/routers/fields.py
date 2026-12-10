@@ -168,7 +168,7 @@ def get_user_fields(
         comm_query = db.query(Field)
         if owned_keys:
             comm_query = comm_query.filter(~Field.field_id.in_(owned_keys))
-        comm_fields = comm_query.order_by(Field.created_at.desc()).limit(30).all()
+        comm_fields = comm_query.order_by(Field.created_at.desc()).limit(300).all()
 
         user_cache = {}
         for cf in comm_fields:
