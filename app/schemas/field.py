@@ -95,6 +95,7 @@ class FieldResponse(BaseModel):
     owner_id: Optional[str] = None
     owner_name: Optional[str] = None
     owner_district: Optional[str] = None
+    owner_is_public: bool = True
     is_mine: bool = True
     field_name: str
     shape_type: str

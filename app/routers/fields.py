@@ -119,6 +119,7 @@ def get_user_fields(
             ef.owner_id = target_user.user_id
             ef.owner_name = target_user.full_name
             ef.owner_district = target_user.district
+            ef.owner_is_public = bool(getattr(target_user, "is_profile_public", True))
             ef.is_mine = (target_user.user_id == current_user.user_id)
             enriched.append(ef)
         return enriched
@@ -157,6 +158,7 @@ def get_user_fields(
         ef.owner_id = f.user_id
         ef.owner_name = owner_obj.full_name if owner_obj else current_user.full_name
         ef.owner_district = owner_obj.district if owner_obj else current_user.district
+        ef.owner_is_public = bool(getattr(owner_obj, "is_profile_public", True)) if owner_obj else True
         ef.is_mine = True
         result.append(ef)
 
@@ -177,6 +179,7 @@ def get_user_fields(
             ef.owner_id = cf.user_id
             ef.owner_name = owner.full_name if owner else "Punjab Farmer"
             ef.owner_district = owner.district if owner else "Faisalabad"
+            ef.owner_is_public = bool(getattr(owner, "is_profile_public", True)) if owner else True
             ef.is_mine = False
             result.append(ef)
 
@@ -257,7 +260,8 @@ def get_field_details(
     if not field:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Field not found")
     
-    if field.user_id != current_user.user_id:
+    is_mine = (field.user_id == current_user.user_id)
+    if not is_mine:
         # Check if delegated to an accepted (active) employee
         from app.routers.employees import phone_variants
         emp = db.query(FarmEmployee).filter(
@@ -266,16 +270,32 @@ def get_field_details(
             FarmEmployee.owner_id == field.user_id,
             FarmEmployee.status == "active",
         ).first()
-        if not emp:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
-        if not emp.access_all_fields:
-            assignment = db.query(FieldAssignment).filter(
-                FieldAssignment.employee_record_id == emp.employee_record_id,
-                FieldAssignment.field_id == field_id
-            ).first()
-            if not assignment:
-                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Field not assigned to you")
-    return enrich_field_with_cycle(field, db)
+        if emp:
+            if emp.access_all_fields:
+                is_mine = True
+            else:
+                assignment = db.query(FieldAssignment).filter(
+                    FieldAssignment.employee_record_id == emp.employee_record_id,
+                    FieldAssignment.field_id == field_id
+                ).first()
+                if assignment:
+                    is_mine = True
+
+    owner = db.query(User).filter(User.user_id == field.user_id).first()
+    owner_is_public = bool(getattr(owner, "is_profile_public", True)) if owner else True
+    if not is_mine and not owner_is_public:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This farmer's profile is private. Field history is hidden."
+        )
+
+    ef = enrich_field_with_cycle(field, db)
+    ef.owner_id = field.user_id
+    ef.owner_name = owner.full_name if owner else "Punjab Farmer"
+    ef.owner_district = owner.district if owner else "Faisalabad"
+    ef.owner_is_public = owner_is_public
+    ef.is_mine = is_mine
+    return ef
 
 @router.put("/{field_id}", response_model=FieldResponse)
 def update_field(

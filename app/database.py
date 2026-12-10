@@ -31,6 +31,7 @@ def run_idempotent_schema_migrations(target_engine=engine) -> None:
     existing_tables = set(inspector.get_table_names())
 
     additive_columns = [
+        ("users", "is_profile_public", "BOOLEAN NOT NULL DEFAULT TRUE"),
         ("fields", "soil_texture", "VARCHAR(25) DEFAULT 'Clay Loam'"),
         ("fields", "soil_fertility", "VARCHAR(15) DEFAULT 'medium'"),
         ("fields", "is_saline", "BOOLEAN NOT NULL DEFAULT FALSE"),
@@ -54,7 +55,11 @@ def run_idempotent_schema_migrations(target_engine=engine) -> None:
                 conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col_name} {col_ddl}"))
             else:
                 # SQLite does not support ADD COLUMN IF NOT EXISTS; we checked existing_cols above
-                sqlite_ddl = col_ddl.replace("BOOLEAN NOT NULL DEFAULT FALSE", "BOOLEAN DEFAULT 0")
+                sqlite_ddl = (
+                    col_ddl
+                    .replace("BOOLEAN NOT NULL DEFAULT FALSE", "BOOLEAN DEFAULT 0")
+                    .replace("BOOLEAN NOT NULL DEFAULT TRUE", "BOOLEAN DEFAULT 1")
+                )
                 conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {sqlite_ddl}"))
             logger.info(f"Migrated schema: added {table_name}.{col_name}")
 

@@ -90,6 +90,8 @@ def update_profile(
         current_user.district = req.district
     if req.language_pref is not None:
         current_user.language_pref = req.language_pref
+    if req.is_profile_public is not None:
+        current_user.is_profile_public = req.is_profile_public
 
     db.commit()
     db.refresh(current_user)

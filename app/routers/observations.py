@@ -76,7 +76,41 @@ def get_cycle_timeline(
     """
     Use Case 7: Timeline Tracking (Table 4.7 in F26-201).
     Retrieves chronological ledger of all visual observations logged since sowing.
+    Respects the field owner's public/private profile visibility setting.
     """
+    cycle = db.query(CropCycle).filter(CropCycle.cycle_id == cycle_id).first()
+    if cycle:
+        from app.models.field import Field
+        from app.models.employee import FarmEmployee, FieldAssignment
+        field = db.query(Field).filter(Field.field_id == cycle.field_id).first()
+        if field and field.user_id != current_user.user_id:
+            has_direct_access = False
+            from app.routers.employees import phone_variants
+            emp = db.query(FarmEmployee).filter(
+                ((FarmEmployee.employee_user_id == current_user.user_id) |
+                 (FarmEmployee.employee_phone.in_(phone_variants(current_user.phone_number)))),
+                FarmEmployee.owner_id == field.user_id,
+                FarmEmployee.status == "active",
+            ).first()
+            if emp:
+                if emp.access_all_fields:
+                    has_direct_access = True
+                else:
+                    assignment = db.query(FieldAssignment).filter(
+                        FieldAssignment.employee_record_id == emp.employee_record_id,
+                        FieldAssignment.field_id == field.field_id
+                    ).first()
+                    if assignment:
+                        has_direct_access = True
+            if not has_direct_access:
+                owner = db.query(User).filter(User.user_id == field.user_id).first()
+                owner_is_public = bool(getattr(owner, "is_profile_public", True)) if owner else True
+                if not owner_is_public:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="This farmer's profile is private. Field history is hidden."
+                    )
+
     observations = db.query(FieldObservation).filter(
         FieldObservation.cycle_id == cycle_id
     ).order_by(FieldObservation.captured_at.asc()).all()

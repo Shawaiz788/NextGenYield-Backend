@@ -147,7 +147,9 @@ def get_active_crop_cycle_for_field(
             detail=f"Field with ID '{field_id}' not found"
         )
 
-    if field.user_id != current_user.user_id:
+    # Allow owner, active delegated employee, OR any farmer when the field owner's profile is public.
+    has_direct_access = (field.user_id == current_user.user_id)
+    if not has_direct_access:
         from app.routers.employees import phone_variants
         emp = db.query(FarmEmployee).filter(
             ((FarmEmployee.employee_user_id == current_user.user_id) |
@@ -155,15 +157,25 @@ def get_active_crop_cycle_for_field(
             FarmEmployee.owner_id == field.user_id,
             FarmEmployee.status == "active",
         ).first()
-        if not emp:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
-        if not emp.access_all_fields:
-            assignment = db.query(FieldAssignment).filter(
-                FieldAssignment.employee_record_id == emp.employee_record_id,
-                FieldAssignment.field_id == field_id
-            ).first()
-            if not assignment:
-                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Field not assigned to you")
+        if emp:
+            if emp.access_all_fields:
+                has_direct_access = True
+            else:
+                assignment = db.query(FieldAssignment).filter(
+                    FieldAssignment.employee_record_id == emp.employee_record_id,
+                    FieldAssignment.field_id == field_id
+                ).first()
+                if assignment:
+                    has_direct_access = True
+
+    if not has_direct_access:
+        owner = db.query(User).filter(User.user_id == field.user_id).first()
+        owner_is_public = bool(getattr(owner, "is_profile_public", True)) if owner else True
+        if not owner_is_public:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This farmer's profile is private. Field history is hidden."
+            )
 
     cycle = None
     if field.current_cycle_id:

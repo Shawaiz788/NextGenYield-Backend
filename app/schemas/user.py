@@ -60,12 +60,14 @@ class UserProfileResponse(BaseModel):
     role: str
     district: str
     language_pref: str
+    is_profile_public: bool = True
     created_at: datetime
 
 class UserUpdateProfileRequest(BaseModel):
     full_name: Optional[str] = Field(None, min_length=2, max_length=60)
     district: Optional[str] = Field(None, max_length=50)
     language_pref: Optional[str] = Field(None, pattern="^(en|ur)$")
+    is_profile_public: Optional[bool] = None
 
 class AuthTokenResponse(BaseModel):
     access_token: str
