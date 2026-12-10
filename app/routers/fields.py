@@ -39,8 +39,7 @@ def calculate_centroid(geojson: dict) -> tuple[float, float]:
     # Fallback default (Faisalabad / Lahore Indus Basin coords)
     return 31.418715, 73.079109
 
-def enrich_field_with_cycle(f: Field, db: Session) -> Field:
-    """Dynamically hydrate active crop cycle details onto the field parcel response."""
+def _apply_cycle_enrichment(f: Field, cycle: Optional[CropCycle], latest_obs: Optional[FieldObservation]) -> Field:
     f.cycle_status = "not_started"
     f.current_stage_index = 0
     f.days_after_sowing = None
@@ -50,17 +49,6 @@ def enrich_field_with_cycle(f: Field, db: Session) -> Field:
     f.fertilizer_type = None
     f.sowing_date = None
     f.target_harvest_date = None
-
-    cycle = None
-    if f.current_cycle_id:
-        cycle = db.query(CropCycle).filter(CropCycle.cycle_id == f.current_cycle_id).first()
-    if not cycle:
-        cycle = (
-            db.query(CropCycle)
-            .filter(CropCycle.field_id == f.field_id, CropCycle.is_active == True)
-            .order_by(CropCycle.created_at.desc())
-            .first()
-        )
 
     if cycle and cycle.is_active:
         f.current_cycle_id = cycle.cycle_id
@@ -75,16 +63,8 @@ def enrich_field_with_cycle(f: Field, db: Session) -> Field:
         if cycle.sowing_date:
             das = max(1, (datetime.now().date() - cycle.sowing_date).days + 1)
             f.days_after_sowing = min(das, 140)
-
-            # Check if there is an AI observation for this cycle
-            obs = (
-                db.query(FieldObservation)
-                .filter(FieldObservation.cycle_id == cycle.cycle_id)
-                .order_by(FieldObservation.captured_at.desc())
-                .first()
-            )
-            if obs:
-                f.current_stage_index = obs.stage_index
+            if latest_obs:
+                f.current_stage_index = latest_obs.stage_index
             else:
                 if das <= 35:
                     f.current_stage_index = 0
@@ -99,6 +79,68 @@ def enrich_field_with_cycle(f: Field, db: Session) -> Field:
                 else:
                     f.current_stage_index = 5
     return f
+
+
+def enrich_field_with_cycle(f: Field, db: Session) -> Field:
+    cycle = None
+    if f.current_cycle_id:
+        cycle = db.query(CropCycle).filter(CropCycle.cycle_id == f.current_cycle_id).first()
+    if not cycle:
+        cycle = (
+            db.query(CropCycle)
+            .filter(CropCycle.field_id == f.field_id, CropCycle.is_active == True)
+            .order_by(CropCycle.created_at.desc())
+            .first()
+        )
+    latest_obs = None
+    if cycle and cycle.is_active:
+        latest_obs = (
+            db.query(FieldObservation)
+            .filter(FieldObservation.cycle_id == cycle.cycle_id)
+            .order_by(FieldObservation.captured_at.desc())
+            .first()
+        )
+    return _apply_cycle_enrichment(f, cycle, latest_obs)
+
+
+def batch_enrich_fields(fields_list: List[Field], db: Session) -> None:
+    """Enrich many fields in 2 SQL queries (cycles + observations) instead of N+1 roundtrips."""
+    if not fields_list:
+        return
+    field_ids = [f.field_id for f in fields_list]
+    active_cycles = (
+        db.query(CropCycle)
+        .filter(CropCycle.field_id.in_(field_ids), CropCycle.is_active == True)
+        .order_by(CropCycle.created_at.desc())
+        .all()
+    )
+    cycle_by_id = {c.cycle_id: c for c in active_cycles}
+    latest_cycle_by_field = {}
+    for c in active_cycles:
+        if c.field_id not in latest_cycle_by_field:
+            latest_cycle_by_field[c.field_id] = c
+
+    cycle_ids = list(cycle_by_id.keys())
+    latest_obs_by_cycle = {}
+    if cycle_ids:
+        obs_rows = (
+            db.query(FieldObservation)
+            .filter(FieldObservation.cycle_id.in_(cycle_ids))
+            .order_by(FieldObservation.captured_at.desc())
+            .all()
+        )
+        for obs in obs_rows:
+            if obs.cycle_id not in latest_obs_by_cycle:
+                latest_obs_by_cycle[obs.cycle_id] = obs
+
+    for f in fields_list:
+        cycle = (
+            cycle_by_id.get(f.current_cycle_id)
+            if f.current_cycle_id
+            else None
+        ) or latest_cycle_by_field.get(f.field_id)
+        latest_obs = latest_obs_by_cycle.get(cycle.cycle_id) if cycle else None
+        _apply_cycle_enrichment(f, cycle, latest_obs)
 
 @router.get("/", response_model=List[FieldResponse])
 def get_user_fields(
@@ -148,40 +190,43 @@ def get_user_fields(
                     if f:
                         field_dict[f.field_id] = f
 
-    result = []
-    owner_cache = {current_user.user_id: current_user}
-    for f in field_dict.values():
-        ef = enrich_field_with_cycle(f, db)
-        if f.user_id not in owner_cache:
-            owner_cache[f.user_id] = db.query(User).filter(User.user_id == f.user_id).first()
-        owner_obj = owner_cache[f.user_id]
-        ef.owner_id = f.user_id
-        ef.owner_name = owner_obj.full_name if owner_obj else current_user.full_name
-        ef.owner_district = owner_obj.district if owner_obj else current_user.district
-        ef.owner_is_public = bool(getattr(owner_obj, "is_profile_public", True)) if owner_obj else True
-        ef.is_mine = True
-        result.append(ef)
-
+    my_fields_list = list(field_dict.values())
+    comm_fields: List[Field] = []
     if include_community:
-        # Retrieve neighbor / community fields from other registered farmers
         owned_keys = list(field_dict.keys())
         comm_query = db.query(Field)
         if owned_keys:
             comm_query = comm_query.filter(~Field.field_id.in_(owned_keys))
         comm_fields = comm_query.order_by(Field.created_at.desc()).limit(300).all()
 
-        user_cache = {}
-        for cf in comm_fields:
-            if cf.user_id not in user_cache:
-                user_cache[cf.user_id] = db.query(User).filter(User.user_id == cf.user_id).first()
-            owner = user_cache[cf.user_id]
-            ef = enrich_field_with_cycle(cf, db)
-            ef.owner_id = cf.user_id
-            ef.owner_name = owner.full_name if owner else "Punjab Farmer"
-            ef.owner_district = owner.district if owner else "Faisalabad"
-            ef.owner_is_public = bool(getattr(owner, "is_profile_public", True)) if owner else True
-            ef.is_mine = False
-            result.append(ef)
+    all_fields = my_fields_list + comm_fields
+    batch_enrich_fields(all_fields, db)
+
+    # Batch-fetch all owners in 1 SQL query instead of N+1 roundtrips
+    owner_ids = list({f.user_id for f in all_fields if f.user_id})
+    owner_map = {current_user.user_id: current_user}
+    if owner_ids:
+        for u in db.query(User).filter(User.user_id.in_(owner_ids)).all():
+            owner_map[u.user_id] = u
+
+    result = []
+    for f in my_fields_list:
+        owner_obj = owner_map.get(f.user_id)
+        f.owner_id = f.user_id
+        f.owner_name = owner_obj.full_name if owner_obj else current_user.full_name
+        f.owner_district = owner_obj.district if owner_obj else current_user.district
+        f.owner_is_public = bool(getattr(owner_obj, "is_profile_public", True)) if owner_obj else True
+        f.is_mine = True
+        result.append(f)
+
+    for cf in comm_fields:
+        owner = owner_map.get(cf.user_id)
+        cf.owner_id = cf.user_id
+        cf.owner_name = owner.full_name if owner else "Punjab Farmer"
+        cf.owner_district = owner.district if owner else "Faisalabad"
+        cf.owner_is_public = bool(getattr(owner, "is_profile_public", True)) if owner else True
+        cf.is_mine = False
+        result.append(cf)
 
     return result
 
