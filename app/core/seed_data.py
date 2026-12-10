@@ -612,6 +612,10 @@ def seed_community_fields(db: Session):
             }
         })
 
+    # Only seed sample demo fields on a completely empty database so deleted demo plots are not re-inserted on restart
+    if db.query(Field).count() > 0:
+        return
+
     for p in sample_parcels:
         if not db.query(Field).filter(Field.field_id == p["field_id"]).first():
             db.add(Field(**p))
